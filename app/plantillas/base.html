@@ -50,5 +50,25 @@
   <footer class="border-t border-slate-200 bg-white text-center text-xs text-slate-500 py-4">
     SolarIA · Proyecto de equipo con datos inventados · Ningún mensaje sale de esta aplicación
   </footer>
+  <script>
+    // Estado de carga: al enviar un formulario (ya validado por el navegador) el botón se
+    // bloquea y cambia de texto, para evitar dobles envíos y que se vea que está trabajando.
+    document.addEventListener("submit", (e) => {
+      const boton = e.target.querySelector('button[type="submit"]');
+      if (!boton) return;
+      boton.dataset.texto = boton.innerHTML;
+      boton.innerHTML = boton.dataset.cargando || "Enviando…";
+      boton.disabled = true;
+      boton.setAttribute("aria-busy", "true");
+      boton.classList.add("opacity-60", "cursor-wait");
+    });
+    // Si el usuario vuelve atrás con el navegador, dejamos los botones como estaban
+    window.addEventListener("pageshow", () => {
+      document.querySelectorAll('button[data-texto]').forEach((b) => {
+        b.innerHTML = b.dataset.texto; b.disabled = false; b.removeAttribute("aria-busy");
+        b.classList.remove("opacity-60", "cursor-wait");
+      });
+    });
+  </script>
 </body>
 </html>

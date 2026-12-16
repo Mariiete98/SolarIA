@@ -23,31 +23,34 @@
   </div>
 </section>
 
-{# Mini oficina: SOLO se pinta si el servidor envía la lista "agentes".
+{# Mini oficina: si el servidor envía la lista "agentes", se pinta su estado real.
    Cada agente debe traer: nombre, funcion, avatar, estado ("ok", "error" o "sin") y ultima (fecha o None).
-   Los datos deben salir de ejecuciones_ia: nunca actividad inventada. #}
-{% if agentes %}
+   Los datos deben salir de ejecuciones_ia: nunca actividad inventada.
+   Si no la envía, se muestran los 3 agentes como "Aún no conectado" (sin actividad inventada). #}
+{% set lista = agentes or [
+  {"nombre": "Clasificador", "funcion": "Lee el mensaje y saca tipo de cliente, plazo e intención", "avatar": "🔎", "estado": "pendiente"},
+  {"nombre": "Redactor", "funcion": "Prepara el borrador de la primera respuesta", "avatar": "✍️", "estado": "pendiente"},
+  {"nombre": "Traspaso", "funcion": "Resume el historial en 5 líneas para otro comercial", "avatar": "🤝", "estado": "pendiente"}] %}
 <section class="mt-8" aria-labelledby="oficina">
   <h2 id="oficina" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
   <div class="mt-3 grid gap-4 sm:grid-cols-3">
-    {% for a in agentes %}
+    {% for a in lista %}
     <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <div class="flex items-center gap-3">
         <span class="flex h-11 w-11 items-center justify-center rounded-full bg-noche-900 text-xl" aria-hidden="true">{{ a.avatar }}</span>
         <div><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
       </div>
       <p class="mt-4 flex items-center gap-2 text-sm font-semibold">
-        <span class="h-2.5 w-2.5 rounded-full {{ {'ok': 'bg-emerald-500', 'error': 'bg-red-500', 'sin': 'bg-slate-300'}[a.estado] }}"></span>
-        {{ {'ok': 'Funcionando', 'error': 'Último intento con error', 'sin': 'Sin actividad'}[a.estado] }}
+        <span class="h-2.5 w-2.5 rounded-full {{ {'ok': 'bg-emerald-500', 'error': 'bg-red-500', 'sin': 'bg-slate-300', 'pendiente': 'bg-slate-300'}[a.estado] }}"></span>
+        {{ {'ok': 'Funcionando', 'error': 'Último intento con error', 'sin': 'Sin actividad', 'pendiente': 'Aún no conectado'}[a.estado] }}
       </p>
       <p class="mt-1 text-xs text-slate-500">
-        {% if a.ultima %}Última actividad: {{ a.ultima.strftime("%d/%m/%Y %H:%M") }} UTC{% else %}Todavía no ha trabajado.{% endif %}
+        {% if a.ultima %}Última actividad: {{ a.ultima.strftime("%d/%m/%Y %H:%M") }} UTC{% elif a.estado == "pendiente" %}Se activará cuando la IA esté conectada.{% else %}Todavía no ha trabajado.{% endif %}
       </p>
     </article>
     {% endfor %}
   </div>
 </section>
-{% endif %}
 
 <!-- Resumen de la cola -->
 {% set calientes = cola | selectattr("temperatura", "equalto", "caliente") | list | length %}
