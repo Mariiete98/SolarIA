@@ -47,9 +47,9 @@ Puntuaciones calculadas con las reglas de `puntuar()`. No las decide la IA.
 |---|---|---|---|
 | María López | 75 | caliente | plazo este mes +35, unifamiliar +15, pide visita +15, factura 180 € +10 |
 | Taller Norte | 40 | templado | plazo 3 meses +20, nave +20 |
-| Javier Martín | 5 | frío | piso +5 |
-| Familia García | 25 | frío | unifamiliar +15, competencia +10 |
-| Restaurante Sol | 0 | frío | (ninguno: sin tipo ni plazo conocidos) |
+| Javier Martín | 5 | frio | piso +5 |
+| Familia García | 25 | frio | unifamiliar +15, competencia +10 |
+| Restaurante Sol | 0 | frio | (ninguno: sin tipo ni plazo conocidos) |
 
 ---
 
@@ -106,10 +106,12 @@ Puntuaciones calculadas con las reglas de `puntuar()`. No las decide la IA.
 ## 8. Los datos persisten al reiniciar
 
 **Pasos:**
-1. Cargar los 5 contactos del JSON de demo con `python -m seed.cargar`
+1. Cargar los contactos oficiales con `python -m seed.cargar` (Marta, Talleres Ebro, Jorge y Rosa de `seed/cargar.py`), o meter los 5 contactos del JSON a mano desde `/contactos/nuevo`
 2. Parar el servidor (`Ctrl+C`)
 3. Volver a arrancar (`uvicorn app.main:app --reload`)
 4. Entrar a la cola de inicio
+
+**Nota:** `python -m seed.cargar` carga los datos de `seed/cargar.py`, no el JSON de `qa/data/`. El JSON es solo referencia para QA.
 
 **Resultado esperado:**
 - Los contactos siguen ahí con sus puntuaciones y estados
