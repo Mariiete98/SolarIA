@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 
 # La aplicación: aquí se registran todas las direcciones (rutas) de la web
-app = FastAPI(title="Calienta")
+app = FastAPI(title="SolarIA")
 
 # Carpeta donde están las páginas HTML
 plantillas = Jinja2Templates(directory=Path(__file__).parent / "plantillas")
