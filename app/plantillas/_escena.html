@@ -1,48 +1,72 @@
-<!-- Escena del banner: cielo que sigue la hora real del navegador, sol/luna, nubes, colinas y campo de
-     paneles en perspectiva. Los colores del cielo salen de variables CSS que pone el script de inicio.html. -->
-<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 h-full w-full" aria-hidden="true">
+<!-- Escena de la portada. Capas (de atrás hacia delante):
+     1) el cielo, que es el fondo de la sección (colores según la hora real; ver el script de inicio.html)
+     2) estrellas, sol/luna con rayos, nubes y motas de luz: elementos HTML colocados con porcentajes,
+        así se ven bien en cualquier tamaño de pantalla
+     3) colinas y campo de paneles (SVG anclado abajo) y un destello que los cruza -->
+
+<!-- Estrellas: solo se ven de noche -->
+<div class="absolute inset-0" style="opacity: var(--estrellas, 0)" aria-hidden="true">
+  {% for i in range(1, 40) %}<span class="titila absolute rounded-full bg-white" style="left: {{ (i * 37) % 100 }}%; top: {{ (i * 53) % 58 }}%; width: {{ 1 + (i % 3) }}px; height: {{ 1 + (i % 3) }}px; animation-delay: -{{ i % 7 }}s"></span>{% endfor %}
+</div>
+
+<!-- Sol o luna: el script los coloca (left y top en %). "sale" los hace subir al abrir la página -->
+<div class="par par1 pointer-events-none absolute inset-0" aria-hidden="true">
+  <div id="astro" class="absolute" style="left: 60%; top: 24%">
+    <div class="sale">
+      <div id="sol">
+        <!-- Rayos de luz que giran despacio, difuminados hacia fuera -->
+        <div class="rayos-luz absolute" style="left: -380px; top: -380px; width: 760px; height: 760px"></div>
+        <div class="absolute rounded-full" style="left: -42px; top: -42px; width: 84px; height: 84px; background: radial-gradient(circle at 35% 35%, #fef08a, #fbbf24 60%, #f59e0b); box-shadow: 0 0 50px 18px rgba(253,224,71,.55), 0 0 160px 60px rgba(251,191,36,.28)"></div>
+      </div>
+      <div id="luna" style="display: none">
+        <div class="absolute rounded-full" style="left: -30px; top: -30px; width: 60px; height: 60px; background: #e2e8f0; box-shadow: inset -16px -6px 0 0 var(--cielo1, #0b1026), 0 0 40px 10px rgba(226,232,240,.25)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Nubes que cruzan de lado a lado (más o menos altas, rápidas o lentas) -->
+<div class="par par2 pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+  {% for top, ancho, dur, retraso, opa in [(12, 24, 95, -20, 0.55), (26, 17, 140, -80, 0.4), (40, 21, 115, -50, 0.45), (6, 14, 170, -120, 0.3)] %}
+  <div class="nube-vw absolute" style="top: {{ top }}%; width: {{ ancho }}vw; opacity: {{ opa }}; animation-duration: {{ dur }}s; animation-delay: {{ retraso }}s">
+    <svg viewBox="0 0 200 70" class="w-full" fill="#fff"><ellipse cx="58" cy="48" rx="56" ry="19"/><ellipse cx="106" cy="34" rx="46" ry="26"/><ellipse cx="148" cy="48" rx="44" ry="18"/></svg>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Motas de luz dorada que suben despacio (decoración) -->
+<div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+  {% for i in range(1, 19) %}<span class="mota absolute rounded-full bg-amber-200" style="left: {{ (i * 61) % 100 }}%; bottom: -10px; width: {{ 2 + (i % 3) }}px; height: {{ 2 + (i % 3) }}px; animation-duration: {{ 9 + (i * 7) % 11 }}s; animation-delay: -{{ (i * 5) % 14 }}s"></span>{% endfor %}
+</div>
+
+<!-- Colinas y campo de paneles (el cielo de atrás se ve porque este SVG es transparente) -->
+<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 h-full w-full" aria-hidden="true">
   <defs>
-    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color: var(--cielo1, #0369a1)"/>
-      <stop offset="1" style="stop-color: var(--cielo2, #7dd3fc)"/>
-    </linearGradient>
-    <linearGradient id="vidrio" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#172554"/>
-    </linearGradient>
-    <radialGradient id="halo"><stop offset="0" stop-color="#fde68a" stop-opacity=".7"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+    <!-- Un panel solar: marco plateado, cristal azul con celdas, brillo diagonal y patas -->
+    <linearGradient id="celdas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#1e3a8a"/><stop offset="1" stop-color="#172554"/></linearGradient>
+    <g id="pan">
+      <path d="M20 56v13M80 56v13" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+      <rect width="100" height="56" rx="3" fill="#cbd5e1"/>
+      <rect x="2.5" y="2.5" width="95" height="51" rx="1.5" fill="url(#celdas)"/>
+      <path d="M26.2 2.5v51M49.9 2.5v51M73.6 2.5v51M2.5 19.5h95M2.5 36.5h95" stroke="#93c5fd" stroke-opacity=".5" stroke-width=".9"/>
+      <path d="M14.4 2.5v51M38 2.5v51M61.7 2.5v51M85.4 2.5v51" stroke="#bfdbfe" stroke-opacity=".18" stroke-width=".5"/>
+      <path d="M2.5 2.5h46l-30 51h-16z" fill="#fff" opacity=".13"/>
+    </g>
   </defs>
-  <rect width="1200" height="420" fill="url(#cielo)"/>
-
-  <!-- Estrellas (solo se ven de noche) -->
-  <g style="opacity: var(--estrellas, 0)" fill="#fff">
-    {% for x, y, r in [(90,40,1.6),(210,90,1.2),(330,30,1.8),(470,70,1.2),(560,26,1.5),(690,84,1.2),(780,36,1.8),(1010,50,1.4),(1110,96,1.2),(150,150,1.2),(620,140,1.2),(1060,160,1.5)] %}
-    <circle class="titila" cx="{{ x }}" cy="{{ y }}" r="{{ r }}" style="animation-delay: -{{ (x % 7) }}s"/>
-    {% endfor %}
-  </g>
-
-  <!-- Sol o luna: el script lo coloca en el cielo según la hora. "sale" lo hace subir al abrir la página -->
-  <g class="par par1"><g id="astro"><g class="sale">
-    <g id="sol"><circle r="90" fill="url(#halo)" class="respira"/><circle r="30" fill="#fbbf24"/></g>
-    <g id="luna" style="display:none"><circle r="26" fill="#e2e8f0"/><circle cx="-10" cy="-6" r="22" fill="var(--cielo1, #0b1026)"/></g>
-  </g></g></g>
-
-  <!-- Nubes que cruzan despacio -->
-  <g class="par par2" fill="#fff">
-    <g class="nube" style="animation-duration: 110s; animation-delay: -30s; opacity:.28"><ellipse cx="0" cy="110" rx="70" ry="20"/><ellipse cx="45" cy="98" rx="46" ry="22"/><ellipse cx="-40" cy="100" rx="38" ry="16"/></g>
-    <g class="nube" style="animation-duration: 150s; animation-delay: -90s; opacity:.2"><ellipse cx="0" cy="60" rx="90" ry="22"/><ellipse cx="55" cy="46" rx="52" ry="24"/></g>
-    <g class="nube" style="animation-duration: 130s; animation-delay: -5s; opacity:.16"><ellipse cx="0" cy="170" rx="60" ry="14"/><ellipse cx="34" cy="160" rx="36" ry="16"/></g>
-  </g>
-
-  <!-- Colinas lejanas y cercanas -->
-  <g class="par par2"><path d="M-40 300 Q150 235 330 275 T700 262 T1010 270 T1260 250 V430 H-40Z" fill="#0f2a4a" opacity=".75"/></g>
-  <g class="par par3"><path d="M-40 330 Q200 280 420 318 T820 300 T1260 316 V430 H-40Z" fill="#0b1b33"/></g>
-
-  <!-- Campo de paneles en perspectiva: 4 filas, cada una más grande que la anterior -->
-  <g class="par par3">
-    <rect y="288" width="1200" height="140" fill="#07111f"/>
-    {% for r in range(4) %}{% set w = 62 + r * 20 %}{% set h = 16 + r * 6 %}{% set y = 296 + r * 30 %}
-    {% for c in range(-1, 19) %}
-    <rect x="{{ c * (w + 8) - r * 14 }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" rx="2" fill="url(#vidrio)" stroke="#7dd3fc" stroke-opacity=".45"/>
-    {% endfor %}{% endfor %}
-  </g>
+  <g transform="translate(0 280)"><g class="sube-campo">
+    <g class="par par2"><path d="M-40 300 Q150 235 330 275 T700 262 T1010 270 T1260 250 V430 H-40Z" fill="#0f2a4a" opacity=".78"/></g>
+    <g class="par par3"><path d="M-40 330 Q200 280 420 318 T820 300 T1260 316 V430 H-40Z" fill="#0b1b33"/></g>
+    <g class="par par3">
+      <rect y="288" width="1200" height="140" fill="#07111f"/>
+      {% for s, y in [(0.5, 292), (0.75, 326), (1.05, 362)] %}{% set r = loop.index0 %}
+      {% for c in range(-2, 24) %}
+      <use href="#pan" transform="translate({{ c * 112 * s - r * 30 }} {{ y }}) scale({{ s }}) skewX(-18)"/>
+      {% endfor %}{% endfor %}
+    </g>
+  </g></g>
 </svg>
+
+<!-- Destello de luz que barre el campo de paneles de vez en cuando -->
+<div class="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] overflow-hidden" aria-hidden="true">
+  <div class="destello-campo absolute inset-y-0 left-0 w-1/5 bg-gradient-to-r from-transparent via-white/25 to-transparent"></div>
+</div>
