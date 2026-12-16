@@ -96,9 +96,9 @@ flowchart LR
 ## 5. El equipo
 | Persona | Rol |
 |---|---|
-| *Nombre* | Backend, datos e IA |
-| *Nombre* | Frontend y diseño |
-| *Nombre* | Producto, calidad y despliegue |
+| *Paúl Cebrian* | Backend, datos e IA |
+| *David Guillera* | Frontend y diseño |
+| *Mario Cano* | Producto, calidad y despliegue |
 
 **Decisiones importantes**
 - Las prioridades las calculan reglas, para poder explicar cada posición.
