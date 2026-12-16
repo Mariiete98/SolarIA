@@ -6,3 +6,11 @@ __pycache__/
 *.db
 .idea/
 .vscode/
+# Notas personales de cada uno (no se suben)
+CLAUDE.local.md
+# Logs y restos de SQLite / del sistema
+*.log
+*.db-journal
+*.sqlite3
+.DS_Store
+Thumbs.db
