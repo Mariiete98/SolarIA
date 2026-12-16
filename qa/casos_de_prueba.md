@@ -2,6 +2,7 @@
 
 Documento para verificar manualmente los flujos principales cuando los agentes estén listos.
 Los contactos usados son los de `qa/data/contactos_demo.json`.
+Las puntuaciones se calculan con `puntuar()` del módulo `app/servicios/puntuacion.py`.
 
 ---
 
@@ -21,30 +22,34 @@ Los contactos usados son los de `qa/data/contactos_demo.json`.
 
 ## 2. El Clasificador procesa el contacto
 
-**Contacto:** María López — "Quiero instalar placas solares este mes"
+**Contacto:** María López — mensaje: *"Quiero instalar placas en mi casa este mes. Pago unos 180 € de luz, ¿podéis venir a verla?"*
 
 **Resultado esperado:**
-- `tipo_cliente` = Particular
-- `plazo` = este_mes
-- `pide_visita` = false
-- El campo `clasificado_por` cambia de `manual` a `clasificador`
-- La ejecución queda registrada en `ejecuciones_ia`
+
+| Campo | Valor esperado |
+|---|---|
+| `tipo_cliente` | `unifamiliar` |
+| `plazo` | `este_mes` |
+| `pide_visita` | `true` |
+| `factura_mensual` | `180` |
+| `clasificado_por` | `ia` |
+
+- El agente en `ejecuciones_ia` aparece con `agente = "clasificador"` y `ok = true`
+- Ningún campo contiene datos inventados que no estén en el mensaje original
 
 ---
 
 ## 3. La puntuación se calcula correctamente
 
-**Verificar por contacto:**
+Puntuaciones calculadas con las reglas de `puntuar()`. No las decide la IA.
 
-| Contacto | Prioridad esperada | Temperatura esperada |
-|---|---|---|
-| María López | Alta | caliente |
-| Taller Norte | Media | templado |
-| Javier Martín | Alta | caliente |
-| Familia García | Baja | frío |
-| Restaurante Sol | Media | templado |
-
-**Regla importante:** la puntuación la calculan las reglas de código, no Gemini.
+| Contacto | Puntuación | Temperatura | Motivos |
+|---|---|---|---|
+| María López | 75 | caliente | plazo este mes +35, unifamiliar +15, pide visita +15, factura 180 € +10 |
+| Taller Norte | 40 | templado | plazo 3 meses +20, nave +20 |
+| Javier Martín | 5 | frío | piso +5 |
+| Familia García | 25 | frío | unifamiliar +15, competencia +10 |
+| Restaurante Sol | 0 | frío | (ninguno: sin tipo ni plazo conocidos) |
 
 ---
 
@@ -54,17 +59,16 @@ Los contactos usados son los de `qa/data/contactos_demo.json`.
 
 **Resultado esperado:**
 - Se muestra un borrador de primera respuesta en la ficha del contacto
-- El borrador no contiene cifras en euros ni fechas que no estén en los datos del formulario
-- Si no hay plantilla para ese tipo de cliente, usa la plantilla genérica
+- El borrador no contiene cifras en euros ni fechas que no estén en el mensaje original
+- Si no hay plantilla para `unifamiliar`, usa la plantilla genérica (`tipo_cliente = null`)
 
 ---
 
 ## 5. La cola de llamadas está ordenada
 
 **Resultado esperado:**
-- La cola de inicio muestra los contactos de mayor a menor puntuación
-- María López y Javier Martín (Alta) aparecen antes que Taller Norte y Restaurante Sol (Media)
-- Familia García (Baja) aparece al final
+- La cola muestra solo los contactos con `estado = nuevo` (Familia García no aparece porque está `respondido`)
+- Orden de mayor a menor puntuación: María López (75) → Taller Norte (40) → Javier Martín (5) → Restaurante Sol (0)
 
 ---
 
@@ -77,43 +81,47 @@ Los contactos usados son los de `qa/data/contactos_demo.json`.
 **Resultado esperado:**
 - El contacto se guarda igualmente en la base de datos
 - Se muestra un aviso en pantalla: el análisis no se ha podido completar
-- Aparece un botón para reintentar
+- Aparece opción para reintentar
 - La cola sigue mostrando los contactos ya guardados
-- La ejecución fallida queda registrada en `ejecuciones_ia` con `ok = false`
+- La ejecución fallida queda en `ejecuciones_ia` con `ok = false` y el mensaje de error
 
 ---
 
-## 7. No se duplican alertas ni tareas
+## 7. No se muestran contactos duplicados
+
+**Contacto:** Javier Martín — lleva más de 24 horas sin respuesta (`creado_en` antiguo)
 
 **Pasos:**
-1. Registrar a Javier Martín (contacto sin respuesta)
-2. Lanzar el agente de seguimiento dos veces
+1. Cargar a Javier con `creado_en` de hace más de 24 horas
+2. Abrir la página de inicio
+3. Recargarla varias veces
 
 **Resultado esperado:**
-- Solo existe una tarea o alerta para Javier Martín
-- La segunda ejecución detecta que ya existe y no crea otra
+- Javier aparece una sola vez en la cola con el aviso de "sin responder"
+- No se crean interacciones ni alertas duplicadas en cada recarga
+- El aviso lo activa la fecha (`creado_en`), no el texto del mensaje
 
 ---
 
 ## 8. Los datos persisten al reiniciar
 
 **Pasos:**
-1. Registrar los 5 contactos del JSON de demo
+1. Cargar los 5 contactos del JSON de demo con `python -m seed.cargar`
 2. Parar el servidor (`Ctrl+C`)
 3. Volver a arrancar (`uvicorn app.main:app --reload`)
 4. Entrar a la cola de inicio
 
 **Resultado esperado:**
-- Los 5 contactos siguen ahí
-- Las puntuaciones, estados e interacciones no han cambiado
+- Los contactos siguen ahí con sus puntuaciones y estados
+- Las interacciones no han desaparecido
 
 ---
 
 ## 9. El aviso de simulación siempre está visible
 
 **Resultado esperado:**
-- En todas las pantallas se ve el banner: *"SIMULACIÓN · Empresa y datos inventados. No se envía nada de verdad."*
-- Ningún botón de "enviar respuesta" lo hace de verdad sin confirmación humana
+- En todas las pantallas se ve: *"SIMULACIÓN · Empresa y datos inventados. No se envía nada de verdad."*
+- Ningún botón de "enviar respuesta" lo hace sin confirmación humana
 
 ---
 
@@ -123,8 +131,8 @@ Los contactos usados son los de `qa/data/contactos_demo.json`.
 
 **Resultado esperado:**
 - Datos básicos (nombre, email, tipo de cliente, plazo)
-- Borrador de primera respuesta
-- Puntuación y motivos
+- Borrador de primera respuesta del Redactor
+- Puntuación, temperatura y motivos
 - Historial de interacciones
 - Registro de ejecuciones de la IA (incluyendo las fallidas)
 
@@ -138,9 +146,9 @@ Los contactos usados son los de `qa/data/contactos_demo.json`.
 | 2 | Clasificador procesa el contacto | Pendiente |
 | 3 | Puntuación correcta por contacto | Pendiente |
 | 4 | Redactor genera borrador | Pendiente |
-| 5 | Cola ordenada por puntuación | Pendiente |
+| 5 | Cola ordenada y filtrada por estado | Pendiente |
 | 6 | Gemini falla sin romper la app | Pendiente |
-| 7 | Sin tareas duplicadas | Pendiente |
+| 7 | Sin contactos duplicados en cola | Pendiente |
 | 8 | Persistencia al reiniciar | Pendiente |
 | 9 | Aviso de simulación visible | Pendiente |
 | 10 | Ficha del contacto completa | Pendiente |
