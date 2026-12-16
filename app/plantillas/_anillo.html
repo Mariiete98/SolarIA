@@ -7,7 +7,7 @@
   <svg viewBox="0 0 64 64" class="h-full w-full -rotate-90" aria-hidden="true">
     <circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="stroke-slate-100"/>
     <circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round"
-            class="{{ trazo.get(temperatura, 'stroke-sky-400') }}" stroke-dasharray="{{ relleno | round(1) }} 163.4"/>
+            class="anillo {{ trazo.get(temperatura, 'stroke-sky-400') }}" style="--llena: {{ relleno | round(1) }}" stroke-dasharray="{{ relleno | round(1) }} 163.4"/>
   </svg>
   <span data-puntuacion="{{ puntos }}" class="absolute inset-0 flex items-center justify-center tabular-nums font-bold text-2xl">{{ puntos }}</span>
 </div>

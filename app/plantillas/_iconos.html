@@ -1,0 +1,12 @@
+{# Iconos SVG de los agentes (sustituyen a los emojis). Se elige por el nombre del agente. #}
+{% macro icono_agente(nombre) %}
+<svg viewBox="0 0 24 24" class="h-6 w-6 text-sol-400" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {% if nombre | lower == "clasificador" %}
+  <circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>
+  {% elif nombre | lower == "redactor" %}
+  <path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1zM14 7l3 3"/>
+  {% else %}
+  <path d="M7 7h11l-3-3M17 17H6l3 3"/><circle cx="5" cy="7" r=".5"/><circle cx="19" cy="17" r=".5"/>
+  {% endif %}
+</svg>
+{% endmacro %}

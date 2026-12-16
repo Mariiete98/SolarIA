@@ -4,6 +4,7 @@
 
 {% block contenido %}
 {% from "_anillo.html" import anillo %}
+{% from "_iconos.html" import icono_agente %}
 {# Colores por temperatura (clases escritas completas para que Tailwind las encuentre) #}
 {% set colores = {
   "caliente": "bg-red-100 text-red-700 ring-red-200",
@@ -15,7 +16,7 @@
 {% set atrasados = cola | selectattr("sin_responder") | list | length %}
 
 <!-- Banner: resplandor de sol y rejilla de puntos de fondo; resumen del día a la izquierda -->
-<section class="relative overflow-hidden rounded-3xl bg-noche-900 text-white shadow-xl ring-1 ring-white/10"
+<section class="entra relative overflow-hidden rounded-3xl bg-noche-900 text-white shadow-xl ring-1 ring-white/10"
          style="background-image: radial-gradient(circle at 82% 35%, rgba(251,191,36,.28), transparent 42%), radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(135deg, #0f172a, #1e293b); background-size: auto, 22px 22px, auto;">
   <div class="grid items-center gap-2 md:grid-cols-2">
     <div class="p-8 md:p-10">
@@ -24,10 +25,10 @@
       <p class="mt-3 max-w-md text-slate-300">Los contactos más cerca de comprar, arriba. Cada puntuación se explica con sus motivos.</p>
       <!-- Resumen del día: son números reales de la cola de ahora mismo -->
       <dl class="mt-6 flex flex-wrap gap-3 text-sm">
-        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15 backdrop-blur"><dt class="text-xs text-slate-300">En la cola</dt><dd class="text-xl font-extrabold">{{ cola | length }}</dd></div>
-        <div class="rounded-xl bg-red-500/20 px-4 py-2 ring-1 ring-red-400/30"><dt class="text-xs text-red-200">Calientes</dt><dd class="text-xl font-extrabold">{{ calientes }}</dd></div>
-        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15"><dt class="text-xs text-slate-300">Sin asignar</dt><dd class="text-xl font-extrabold">{{ sin_asignar }}</dd></div>
-        {% if atrasados %}<div class="rounded-xl bg-sol-500/20 px-4 py-2 ring-1 ring-sol-400/40"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd class="text-xl font-extrabold">{{ atrasados }}</dd></div>{% endif %}
+        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15 backdrop-blur"><dt class="text-xs text-slate-300">En la cola</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ cola | length }}</dd></div>
+        <div class="rounded-xl bg-red-500/20 px-4 py-2 ring-1 ring-red-400/30"><dt class="text-xs text-red-200">Calientes</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ calientes }}</dd></div>
+        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15"><dt class="text-xs text-slate-300">Sin asignar</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ sin_asignar }}</dd></div>
+        {% if atrasados %}<div class="rounded-xl bg-sol-500/20 px-4 py-2 ring-1 ring-sol-400/40"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ atrasados }}</dd></div>{% endif %}
       </dl>
       <a href="/contactos/nuevo" class="mt-6 inline-block rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2 focus:ring-offset-noche-900">+ Nuevo contacto</a>
     </div>
@@ -36,13 +37,13 @@
 </section>
 
 {# Mini oficina: si el servidor envía la lista "agentes", se pinta su estado real.
-   Cada agente debe traer: nombre, funcion, avatar, estado ("ok", "error" o "sin") y ultima (fecha o None).
+   Cada agente debe traer: nombre, funcion, estado ("ok", "error" o "sin") y ultima (fecha o None).
    Los datos deben salir de ejecuciones_ia: nunca actividad inventada.
    Si no la envía, se muestran los 3 agentes como "Aún no conectado" (sin actividad inventada). #}
 {% set lista = agentes or [
-  {"nombre": "Clasificador", "funcion": "Lee el mensaje y saca tipo de cliente, plazo e intención", "avatar": "🔎", "estado": "pendiente"},
-  {"nombre": "Redactor", "funcion": "Prepara el borrador de la primera respuesta", "avatar": "✍️", "estado": "pendiente"},
-  {"nombre": "Traspaso", "funcion": "Resume el historial en 5 líneas para otro comercial", "avatar": "🤝", "estado": "pendiente"}] %}
+  {"nombre": "Clasificador", "funcion": "Lee el mensaje y saca tipo de cliente, plazo e intención", "estado": "pendiente"},
+  {"nombre": "Redactor", "funcion": "Prepara el borrador de la primera respuesta", "estado": "pendiente"},
+  {"nombre": "Traspaso", "funcion": "Resume el historial en 5 líneas para otro comercial", "estado": "pendiente"}] %}
 <section class="mt-10" aria-labelledby="oficina">
   <div class="flex flex-wrap items-end justify-between gap-2">
     <h2 id="oficina" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
@@ -55,9 +56,9 @@
   </div>
   <div class="mt-3 grid gap-4 sm:grid-cols-3">
     {% for a in lista %}
-    <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 {{ {'ok': 'border-t-4 border-t-emerald-500', 'error': 'border-t-4 border-t-red-500'}.get(a.estado, 'border-t-4 border-t-slate-200') }}">
+    <article style="animation-delay: {{ loop.index0 * 90 }}ms" class="entra rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 {{ {'ok': 'border-t-4 border-t-emerald-500', 'error': 'border-t-4 border-t-red-500'}.get(a.estado, 'border-t-4 border-t-slate-200') }}">
       <div class="flex items-center gap-3">
-        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-noche-900 text-xl ring-2 ring-sol-400/60" aria-hidden="true">{{ a.avatar }}</span>
+        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-noche-900 text-xl ring-2 ring-sol-400/60" aria-hidden="true">{{ icono_agente(a.nombre) }}</span>
         <div><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
       </div>
       <p class="mt-4 flex items-center gap-2 text-sm font-semibold">
@@ -76,7 +77,7 @@
 <h2 class="mt-10 text-sm font-bold uppercase tracking-wider text-slate-500">Cola de llamadas</h2>
 <section class="mt-3 space-y-4" aria-label="Cola de llamadas">
   {% for c in cola %}
-  <article class="rounded-2xl border-l-4 {{ acentos.get(c.temperatura, 'border-l-sky-400') }} bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
+  <article style="animation-delay: {{ ([loop.index0, 8] | min) * 60 }}ms" class="entra rounded-2xl border-l-4 {{ acentos.get(c.temperatura, 'border-l-sky-400') }} bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
     <div class="flex items-center gap-4">
       <span class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-500 sm:flex" aria-label="Posición {{ loop.index }}">{{ loop.index }}</span>
       <div class="min-w-0 flex-1">
