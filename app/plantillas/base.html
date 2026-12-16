@@ -31,6 +31,19 @@
     .rayos { transform-box: fill-box; transform-origin: center; animation: girar 60s linear infinite; }
     .respira { transform-box: fill-box; transform-origin: center; animation: respirar 5s ease-in-out infinite; }
     .destello { animation: barrer 6s ease-in-out infinite; }
+    @keyframes nube { from { transform: translateX(-350px); } to { transform: translateX(1500px); } }
+    @keyframes sale { from { transform: translateY(190px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes titila { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    @keyframes resp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+    .nube { animation: nube linear infinite; }
+    .sale { animation: sale 2.2s cubic-bezier(.2,.7,.2,1) .2s both; }
+    .titila { animation: titila 3s ease-in-out infinite; }
+    .resp { animation: resp 4s ease-in-out infinite; }
+    /* Parallax: cada capa se desplaza un poco distinto al mover el ratón (--mx y --my van de -1 a 1) */
+    .par { transition: transform .25s ease-out; }
+    .par1 { transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -3px)); }
+    .par2 { transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -5px)); }
+    .par3 { transform: translate(calc(var(--mx, 0) * -26px), calc(var(--my, 0) * -8px)); }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
@@ -99,5 +112,6 @@
       });
     });
   </script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

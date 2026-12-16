@@ -4,7 +4,7 @@
 
 {% block contenido %}
 {% from "_anillo.html" import anillo %}
-{% from "_iconos.html" import icono_agente %}
+{% from "_oficina.html" import escritorio %}
 {# Colores por temperatura (clases escritas completas para que Tailwind las encuentre) #}
 {% set colores = {
   "caliente": "bg-red-100 text-red-700 ring-red-200",
@@ -15,25 +15,25 @@
 {% set sin_asignar = cola | rejectattr("comercial") | list | length %}
 {% set atrasados = cola | selectattr("sin_responder") | list | length %}
 
-<!-- Banner: resplandor de sol y rejilla de puntos de fondo; resumen del día a la izquierda -->
-<section class="entra relative overflow-hidden rounded-3xl bg-noche-900 text-white shadow-xl ring-1 ring-white/10"
-         style="background-image: radial-gradient(circle at 82% 35%, rgba(251,191,36,.28), transparent 42%), radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(135deg, #0f172a, #1e293b); background-size: auto, 22px 22px, auto;">
-  <div class="grid items-center gap-2 md:grid-cols-2">
-    <div class="p-8 md:p-10">
-      <p class="text-xs font-bold uppercase tracking-widest text-sol-400">Panel comercial</p>
-      <h1 class="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">A quién llamar <span class="text-sol-400">primero</span></h1>
-      <p class="mt-3 max-w-md text-slate-300">Los contactos más cerca de comprar, arriba. Cada puntuación se explica con sus motivos.</p>
-      <!-- Resumen del día: son números reales de la cola de ahora mismo -->
-      <dl class="mt-6 flex flex-wrap gap-3 text-sm">
-        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15 backdrop-blur"><dt class="text-xs text-slate-300">En la cola</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ cola | length }}</dd></div>
-        <div class="rounded-xl bg-red-500/20 px-4 py-2 ring-1 ring-red-400/30"><dt class="text-xs text-red-200">Calientes</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ calientes }}</dd></div>
-        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15"><dt class="text-xs text-slate-300">Sin asignar</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ sin_asignar }}</dd></div>
-        {% if atrasados %}<div class="rounded-xl bg-sol-500/20 px-4 py-2 ring-1 ring-sol-400/40"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ atrasados }}</dd></div>{% endif %}
-      </dl>
-      <a href="/contactos/nuevo" class="mt-6 inline-block rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2 focus:ring-offset-noche-900">+ Nuevo contacto</a>
-    </div>
-    <div class="h-52 md:h-72">{% include "_ilustracion.html" %}</div>
+<!-- Banner: escena a ancho completo (cielo real, paneles, nubes) con el resumen del día encima -->
+<section id="escena" class="entra relative isolate min-h-[26rem] overflow-hidden rounded-3xl bg-noche-900 text-white shadow-xl ring-1 ring-white/10">
+  {% include "_escena.html" %}
+  <!-- Degradado para que el texto se lea sobre cualquier cielo -->
+  <div class="absolute inset-0 bg-gradient-to-r from-noche-900/85 via-noche-900/40 via-40% to-transparent to-65%" aria-hidden="true"></div>
+  <div class="relative z-10 flex min-h-[26rem] flex-col justify-center p-8 md:p-12 md:max-w-xl">
+    <p class="text-xs font-bold uppercase tracking-widest text-sol-400">Panel comercial</p>
+    <h1 class="mt-2 text-4xl font-extrabold tracking-tight md:text-5xl">A quién llamar <span class="text-sol-400">primero</span></h1>
+    <p class="mt-3 max-w-md text-slate-200">Los contactos más cerca de comprar, arriba. Cada puntuación se explica con sus motivos.</p>
+    <!-- Resumen del día: son números reales de la cola de ahora mismo -->
+    <dl class="mt-6 flex flex-wrap gap-3 text-sm">
+      <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur"><dt class="text-xs text-slate-300">En la cola</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ cola | length }}</dd></div>
+      <div class="rounded-xl bg-red-500/25 px-4 py-2 ring-1 ring-red-300/40 backdrop-blur"><dt class="text-xs text-red-100">Calientes</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ calientes }}</dd></div>
+      <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur"><dt class="text-xs text-slate-300">Sin asignar</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ sin_asignar }}</dd></div>
+      {% if atrasados %}<div class="rounded-xl bg-sol-500/25 px-4 py-2 ring-1 ring-sol-300/50 backdrop-blur"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ atrasados }}</dd></div>{% endif %}
+    </dl>
+    <a href="/contactos/nuevo" class="mt-6 inline-block w-fit rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2 focus:ring-offset-noche-900">+ Nuevo contacto</a>
   </div>
+  <p id="hora-cielo" class="absolute bottom-3 right-4 z-10 text-xs text-white/70"></p>
 </section>
 
 {# Mini oficina: si el servidor envía la lista "agentes", se pinta su estado real.
@@ -57,11 +57,9 @@
   <div class="mt-3 grid gap-4 sm:grid-cols-3">
     {% for a in lista %}
     <article style="animation-delay: {{ loop.index0 * 90 }}ms" class="entra rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 {{ {'ok': 'border-t-4 border-t-emerald-500', 'error': 'border-t-4 border-t-red-500'}.get(a.estado, 'border-t-4 border-t-slate-200') }}">
-      <div class="flex items-center gap-3">
-        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-noche-900 text-xl ring-2 ring-sol-400/60" aria-hidden="true">{{ icono_agente(a.nombre) }}</span>
-        <div><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
-      </div>
-      <p class="mt-4 flex items-center gap-2 text-sm font-semibold">
+      <div class="overflow-hidden rounded-xl ring-1 ring-slate-200">{{ escritorio(a.nombre, a.estado) }}</div>
+      <div class="mt-4"><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
+      <p class="mt-3 flex items-center gap-2 text-sm font-semibold">
         <span class="h-2.5 w-2.5 rounded-full {{ {'ok': 'bg-emerald-500', 'error': 'bg-red-500', 'sin': 'bg-slate-300', 'pendiente': 'bg-slate-300'}[a.estado] }}"></span>
         {{ {'ok': 'Funcionando', 'error': 'Último intento con error', 'sin': 'Sin actividad', 'pendiente': 'Aún no conectado'}[a.estado] }}
       </p>
@@ -114,4 +112,39 @@
   </div>
   {% endfor %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Cielo vivo: color, sol o luna y estrellas según la hora real de tu ordenador.
+  (() => {
+    const esc = document.getElementById("escena");
+    if (!esc) return;
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+    let cielo1, cielo2, estrellas, dia, texto;
+    if (h < 5.5 || h >= 20.5) [cielo1, cielo2, estrellas, dia, texto] = ["#0b1026", "#1e1b4b", 1, false, "noche"];
+    else if (h < 7.5) [cielo1, cielo2, estrellas, dia, texto] = ["#312e81", "#fb923c", 0.2, true, "amanecer"];
+    else if (h < 17.5) [cielo1, cielo2, estrellas, dia, texto] = ["#0284c7", "#bae6fd", 0, true, "día"];
+    else [cielo1, cielo2, estrellas, dia, texto] = ["#4c1d95", "#f97316", 0.1, true, "atardecer"];
+    esc.style.setProperty("--cielo1", cielo1);
+    esc.style.setProperty("--cielo2", cielo2);
+    esc.style.setProperty("--estrellas", estrellas);
+    // El sol recorre un arco de 6:00 a 20:00; de noche sale la luna
+    const t = Math.min(Math.max((h - 6) / 14, 0), 1);
+    const x = dia ? 150 + 900 * t : 930, y = dia ? 300 - 230 * Math.sin(Math.PI * t) : 105;
+    document.getElementById("astro").setAttribute("transform", `translate(${x} ${y})`);
+    document.getElementById("sol").style.display = dia ? "" : "none";
+    document.getElementById("luna").style.display = dia ? "none" : "";
+    document.getElementById("hora-cielo").textContent =
+      d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) + " · " + texto;
+    // Parallax con el ratón
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      esc.addEventListener("pointermove", (e) => {
+        const r = esc.getBoundingClientRect();
+        esc.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5) * 2);
+        esc.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5) * 2);
+      });
+    }
+  })();
+</script>
 {% endblock %}
