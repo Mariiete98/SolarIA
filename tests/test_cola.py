@@ -4,23 +4,27 @@ import re
 
 from fastapi.testclient import TestClient
 
-from app.datos_falsos import CONTACTOS_FALSOS
 from app.main import app
+from seed.cargar import cargar
 
 # Cliente de pruebas: llama a la web sin arrancar el servidor
 cliente = TestClient(app)
 
 
-def test_cola_ordenada_de_mayor_a_menor_puntuacion():
+def test_cola_ordenada_de_mayor_a_menor_puntuacion(bd):
+    with bd() as sesion:
+        cargar(sesion)  # los 4 contactos de prueba, todos sin responder
     respuesta = cliente.get("/")
     assert respuesta.status_code == 200
     # Sacamos del HTML las puntuaciones en el orden en que aparecen
     puntuaciones = [int(p) for p in re.findall(r'font-bold text-2xl">(\d+)<', respuesta.text)]
-    assert len(puntuaciones) == len(CONTACTOS_FALSOS)
+    assert len(puntuaciones) == 4
     assert puntuaciones == sorted(puntuaciones, reverse=True)
 
 
-def test_cola_muestra_sin_asignar_si_no_hay_comercial():
+def test_cola_muestra_sin_asignar_si_no_hay_comercial(bd):
+    with bd() as sesion:
+        cargar(sesion)
     respuesta = cliente.get("/")
     assert "Sin asignar" in respuesta.text
 

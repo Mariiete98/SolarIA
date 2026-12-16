@@ -3,8 +3,11 @@
 Todo es inventado. Si ya hay datos, no hace nada (así no se duplican).
 """
 
+from datetime import timedelta
+
 from app.bd import Base, Sesion, motor
 from app.modelos import Comercial, Contacto, Interaccion, Plantilla
+from app.reloj import ahora
 
 COMERCIALES = [
     "Lucía Vera", "Iván Soto", "Nora Gil", "Hugo Marín",
@@ -42,11 +45,19 @@ def cargar(sesion) -> bool:
             tipo_cliente="piso", plazo="solo_mirando",
             puntuacion=5, temperatura="frio", motivos=["piso +5"],
         ),
+        # Llegó hace 3 días y nadie le ha respondido: sirve para ver el aviso de sin responder
+        Contacto(
+            nombre="Rosa Vidal", email="rosa.vidal@example.com",
+            mensaje_original="Tengo una casa en el pueblo y me gustaría instalar placas en unos meses",
+            tipo_cliente="unifamiliar", plazo="tres_meses", creado_en=ahora() - timedelta(days=3),
+            puntuacion=35, temperatura="frio", motivos=["plazo 3 meses +20", "unifamiliar +15"],
+        ),
     ]
     # Cada contacto empieza su historial con el mensaje que envió
     for contacto in contactos:
         contacto.interacciones.append(
-            Interaccion(tipo="entrada", texto=contacto.mensaje_original, autor=contacto.nombre)
+            Interaccion(tipo="entrada", texto=contacto.mensaje_original, autor=contacto.nombre,
+                        creado_en=contacto.creado_en)
         )
     sesion.add_all(contactos)
 
