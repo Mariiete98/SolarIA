@@ -15,34 +15,46 @@
     <a href="/" class="text-sm text-amber-700 underline">← Volver a la cola</a>
     <h1 class="text-3xl font-bold mt-2">Nuevo contacto</h1>
 
-    <!-- Formulario solo de lectura por ahora: todavía no guarda nada (llegará con la base de datos) -->
-    <form class="mt-6 space-y-4">
+    <!-- Errores del servidor: role="alert" hace que el lector de pantalla los lea al cargar -->
+    {% if errores %}
+    <div role="alert" class="mt-6 rounded border border-red-700 bg-red-50 p-3 text-red-800">
+      <p class="font-semibold">No se ha guardado. Revisa esto:</p>
+      <ul class="list-disc list-inside">
+        {% for error in errores %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- Envía los datos a POST /contactos; si todo va bien, el servidor lleva a la ficha -->
+    <form action="/contactos" method="post" class="mt-6 space-y-4">
       <div>
         <label for="nombre" class="block font-semibold">Nombre</label>
-        <input id="nombre" name="nombre" type="text" class="w-full rounded border p-2">
-      </div>
-      <div>
-        <label for="email" class="block font-semibold">Email</label>
-        <input id="email" name="email" type="email" placeholder="nombre@example.com"
+        <input id="nombre" name="nombre" type="text" required value="{{ datos.nombre }}"
                class="w-full rounded border p-2">
       </div>
       <div>
+        <label for="email" class="block font-semibold">Email (inventado, terminado en @example.com)</label>
+        <input id="email" name="email" type="email" placeholder="nombre@example.com" required
+               pattern="[^@\s]+@example\.com" autocapitalize="none" spellcheck="false"
+               value="{{ datos.email }}" class="w-full rounded border p-2">
+      </div>
+      <div>
         <label for="mensaje_original" class="block font-semibold">Mensaje original</label>
-        <textarea id="mensaje_original" name="mensaje_original" rows="5"
-                  class="w-full rounded border p-2"></textarea>
+        <textarea id="mensaje_original" name="mensaje_original" rows="5" required
+                  class="w-full rounded border p-2">{{ datos.mensaje_original }}</textarea>
       </div>
       <div>
         <label for="canal_origen" class="block font-semibold">Canal de origen</label>
         <select id="canal_origen" name="canal_origen" class="w-full rounded border p-2">
-          <option value="web">Web</option>
-          <option value="feria">Feria</option>
-          <option value="anuncio">Anuncio</option>
+          {% for valor, texto in [("web", "Web"), ("feria", "Feria"), ("anuncio", "Anuncio")] %}
+          <option value="{{ valor }}" {% if datos.canal_origen == valor %}selected{% endif %}>{{ texto }}</option>
+          {% endfor %}
         </select>
       </div>
-      <!-- Sin botón de envío a propósito: un botón que no hace nada rompe la regla 10 -->
-      <p class="text-sm text-slate-600">
-        El guardado del contacto llegará en un paso posterior. Por ahora solo se ve el formulario.
-      </p>
+      <button type="submit" class="rounded bg-amber-700 px-4 py-2 font-semibold text-white">
+        Guardar contacto
+      </button>
+      <p class="text-sm text-slate-600">Al guardar se registra un acuse de recibo simulado: no se envía nada de verdad.</p>
     </form>
   </main>
 </body>

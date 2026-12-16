@@ -21,13 +21,19 @@
       {% for c in cola %}
       <article class="bg-white rounded-lg shadow p-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">{{ c.nombre }}</h2>
+          <h2 class="text-lg font-semibold">
+            <a href="/contactos/{{ c.id }}" class="underline">{{ c.nombre }}</a>
+          </h2>
           <span class="font-bold text-2xl">{{ c.puntuacion }}</span>
         </div>
         <p class="text-sm text-slate-600">
           {{ c.tipo_cliente }} · {{ c.temperatura }} ·
           Comercial: {{ c.comercial or "Sin asignar" }}
         </p>
+        {% if c.sin_responder %}
+        <!-- Aviso calculado al vuelo en el servidor (más de horas_aviso sin respuesta) -->
+        <p class="mt-1 text-sm font-semibold text-red-700">⚠ Sin responder desde hace más de {{ horas_aviso }} h</p>
+        {% endif %}
         <ul class="mt-2 list-disc list-inside text-sm">
           {% for motivo in c.motivos %}
           <li>{{ motivo }}</li>

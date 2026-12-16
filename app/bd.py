@@ -18,3 +18,13 @@ motor = create_engine(DATABASE_URL)
 
 # Cada vez que llamamos a Sesion() abrimos una conversación con la base de datos
 Sesion = sessionmaker(bind=motor)
+
+
+def obtener_sesion():
+    """Da una sesión a cada petición web y la cierra al terminar.
+
+    FastAPI la llama sola en las rutas que piden `Depends(obtener_sesion)`.
+    `yield` entrega la sesión; al acabar la petición, el `with` la cierra.
+    """
+    with Sesion() as sesion:
+        yield sesion

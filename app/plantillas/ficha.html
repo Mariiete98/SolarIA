@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ c.nombre }} · SolarIA</title>
+  <!-- Tailwind: da estilos escribiendo clases en el HTML -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-amber-50 text-slate-800">
+  <p class="bg-amber-300 text-center text-sm font-bold py-1">
+    SIMULACIÓN · Empresa y datos inventados. No se envía nada de verdad.
+  </p>
+  <main class="max-w-3xl mx-auto p-8 space-y-6">
+    <a href="/" class="text-sm text-amber-700 underline">← Volver a la cola</a>
+
+    <!-- Datos del contacto y su puntuación (la calculan reglas de código, no la IA) -->
+    <section class="bg-white rounded-lg shadow p-4">
+      <div class="flex items-center justify-between">
+        <h1 class="text-3xl font-bold">{{ c.nombre }}</h1>
+        <span class="font-bold text-2xl">{{ c.puntuacion }}</span>
+      </div>
+      <p class="text-sm text-slate-600">
+        {{ c.email }} · canal {{ c.canal_origen }} · {{ c.tipo_cliente or "tipo sin saber" }} ·
+        {{ c.plazo or "plazo sin saber" }} · {{ c.temperatura }} · estado {{ c.estado }} ·
+        Comercial: {{ c.comercial.nombre if c.comercial else "Sin asignar" }}
+      </p>
+      {% if sin_responder %}
+      <p class="mt-1 text-sm font-semibold text-red-700">⚠ Sin responder desde hace más de {{ horas_aviso }} h</p>
+      {% endif %}
+      <ul class="mt-2 list-disc list-inside text-sm">
+        {% for motivo in c.motivos %}<li>{{ motivo }}</li>
+        {% else %}<li>Sin motivos todavía: faltan datos para puntuar.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <!-- Primera respuesta: una persona la revisa y confirma (regla 5) -->
+    <section class="bg-white rounded-lg shadow p-4">
+      <h2 class="text-lg font-semibold">Primera respuesta</h2>
+      {% if c.estado == "nuevo" %}
+      <form action="/contactos/{{ c.id }}/responder" method="post" class="mt-2 space-y-2">
+        <label for="texto" class="block text-sm">Borrador (puedes editarlo antes de confirmar)</label>
+        <textarea id="texto" name="texto" rows="5" required class="w-full rounded border p-2">{{ borrador }}</textarea>
+        <button type="submit" class="rounded bg-amber-700 px-4 py-2 font-semibold text-white">
+          Confirmar envío (simulado)
+        </button>
+      </form>
+      {% else %}
+      <p class="mt-2 text-sm">
+        Ya respondido{% if c.primera_respuesta_en %} el {{ c.primera_respuesta_en.strftime("%d/%m/%Y %H:%M") }} (UTC){% endif %}.
+      </p>
+      {% endif %}
+    </section>
+
+    <!-- Historial: todo lo que ha pasado con este contacto, del más antiguo al más reciente -->
+    <section class="bg-white rounded-lg shadow p-4">
+      <h2 class="text-lg font-semibold">Historial</h2>
+      <ol class="mt-2 space-y-2 text-sm">
+        {% for i in c.interacciones %}
+        <li>
+          <span class="text-slate-500">{{ i.creado_en.strftime("%d/%m/%Y %H:%M") }} · {{ i.tipo }} · {{ i.autor }}</span>
+          <p>{{ i.texto }}</p>
+        </li>
+        {% else %}
+        <li class="text-slate-500">Sin interacciones.</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <!-- Actividad de la IA: se lee de ejecuciones_ia, también las que fallaron -->
+    <section class="bg-white rounded-lg shadow p-4">
+      <h2 class="text-lg font-semibold">Actividad de la IA</h2>
+      <ul class="mt-2 space-y-1 text-sm">
+        {% for e in actividad_ia %}
+        <li>
+          {{ e.creado_en.strftime("%d/%m/%Y %H:%M") }} · {{ e.agente }} ·
+          {% if e.ok %}correcto{% else %}<span class="text-red-700">falló: {{ e.error }}</span>{% endif %}
+        </li>
+        {% else %}
+        <li class="text-slate-500">La IA todavía no ha trabajado con este contacto.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
