@@ -2,6 +2,7 @@
 {% block titulo %}{{ c.nombre }}{% endblock %}
 
 {% block contenido %}
+{% from "_anillo.html" import anillo %}
 {% set colores = {
   "caliente": "bg-red-100 text-red-700 ring-red-200",
   "templado": "bg-amber-100 text-amber-700 ring-amber-200",
@@ -21,7 +22,7 @@
       </div>
       <div class="flex items-center gap-3">
         <span class="rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 {{ colores.get(c.temperatura, colores['frio']) }}">{{ c.temperatura }}</span>
-        <span class="text-4xl font-extrabold tabular-nums">{{ c.puntuacion }}</span>
+        {{ anillo(c.puntuacion, c.temperatura, 80) }}
       </div>
     </div>
     <dl class="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
@@ -38,6 +39,13 @@
       {% for motivo in c.motivos %}<li class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{{ motivo }}</li>
       {% else %}<li class="text-xs text-slate-500">Sin motivos todavía: faltan datos para puntuar.</li>{% endfor %}
     </ul>
+    {% if not c.tipo_cliente and not c.plazo %}
+    <!-- Sin tipo ni plazo: la puntuación es provisional hasta que el Clasificador lea el mensaje -->
+    <div class="mt-5 flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" role="note">
+      <span aria-hidden="true">ℹ️</span>
+      <p><strong>Sin clasificar.</strong> Todavía no se conoce el tipo de cliente ni el plazo, así que la puntuación es provisional. Se completará cuando el Clasificador (IA) lea el mensaje.</p>
+    </div>
+    {% endif %}
   </section>
 
   <!-- Primera respuesta: una persona la revisa y confirma (regla 5) -->
@@ -47,7 +55,7 @@
     <form action="/contactos/{{ c.id }}/responder" method="post" class="mt-3 space-y-3">
       <label for="texto" class="block text-sm text-slate-600">Borrador (puedes editarlo antes de confirmar)</label>
       <textarea id="texto" name="texto" rows="5" required class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-sol-400">{{ borrador }}</textarea>
-      <button type="submit" class="rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2">
+      <button type="submit" data-cargando="Confirmando…" class="rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2">
         Confirmar envío (simulado)
       </button>
     </form>

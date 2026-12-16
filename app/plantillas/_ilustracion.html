@@ -10,6 +10,7 @@
       <stop offset="0" stop-color="#2563eb"/>
       <stop offset="1" stop-color="#1e3a8a"/>
     </linearGradient>
+    <clipPath id="recorte"><rect x="0" y="0" width="284" height="120"/></clipPath>
     <!-- Un panel: cristal azul con rejilla de celdas -->
     <g id="panel">
       <rect width="92" height="58" rx="3" fill="url(#cristal)" stroke="#93c5fd" stroke-width="1.5"/>
@@ -18,8 +19,8 @@
   </defs>
 
   <!-- Resplandor y sol -->
-  <circle cx="320" cy="70" r="85" fill="url(#brillo)"/>
-  <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round" opacity=".9">
+  <circle class="respira" cx="320" cy="70" r="85" fill="url(#brillo)"/>
+  <g class="rayos" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" opacity=".9">
     <path d="M320 18v14M320 108v14M268 70h14M358 70h14M283 33l10 10M347 97l10 10M357 33l-10 10M293 97l-10 10"/>
   </g>
   <circle cx="320" cy="70" r="26" fill="#fbbf24"/>
@@ -34,5 +35,7 @@
   <g transform="translate(34 104) skewX(-16)">
     <use href="#panel" x="0" y="0"/><use href="#panel" x="96" y="0"/><use href="#panel" x="192" y="0"/>
     <use href="#panel" x="0" y="62"/><use href="#panel" x="96" y="62"/><use href="#panel" x="192" y="62"/>
+    <!-- Destello de luz que cruza los paneles -->
+    <g clip-path="url(#recorte)"><rect class="destello" x="-60" y="-10" width="34" height="140" fill="#fff" opacity=".22"/></g>
   </g>
 </svg>
