@@ -2,6 +2,7 @@
 {% block titulo %}{{ c.nombre }}{% endblock %}
 
 {% block contenido %}
+{% from "_anillo.html" import anillo %}
 {% set colores = {
   "caliente": "bg-red-100 text-red-700 ring-red-200",
   "templado": "bg-amber-100 text-amber-700 ring-amber-200",
@@ -21,7 +22,7 @@
       </div>
       <div class="flex items-center gap-3">
         <span class="rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 {{ colores.get(c.temperatura, colores['frio']) }}">{{ c.temperatura }}</span>
-        <span class="text-4xl font-extrabold tabular-nums">{{ c.puntuacion }}</span>
+        {{ anillo(c.puntuacion, c.temperatura, 80) }}
       </div>
     </div>
     <dl class="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

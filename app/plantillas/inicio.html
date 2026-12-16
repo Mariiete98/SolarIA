@@ -3,23 +3,35 @@
 {% set pagina = "inicio" %}
 
 {% block contenido %}
-{# Colores de cada temperatura (clases escritas completas para que Tailwind las encuentre) #}
+{% from "_anillo.html" import anillo %}
+{# Colores por temperatura (clases escritas completas para que Tailwind las encuentre) #}
 {% set colores = {
   "caliente": "bg-red-100 text-red-700 ring-red-200",
   "templado": "bg-amber-100 text-amber-700 ring-amber-200",
   "frio": "bg-sky-100 text-sky-700 ring-sky-200" } %}
-{% set barras = { "caliente": "bg-red-500", "templado": "bg-amber-500", "frio": "bg-sky-400" } %}
+{% set acentos = { "caliente": "border-l-red-500", "templado": "border-l-amber-500", "frio": "border-l-sky-400" } %}
+{% set calientes = cola | selectattr("temperatura", "equalto", "caliente") | list | length %}
+{% set sin_asignar = cola | rejectattr("comercial") | list | length %}
+{% set atrasados = cola | selectattr("sin_responder") | list | length %}
 
-<!-- Banner de cabecera: texto a la izquierda e ilustración a la derecha -->
-<section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-noche-900 via-noche-800 to-slate-700 text-white shadow-lg">
+<!-- Banner: resplandor de sol y rejilla de puntos de fondo; resumen del día a la izquierda -->
+<section class="relative overflow-hidden rounded-3xl bg-noche-900 text-white shadow-xl ring-1 ring-white/10"
+         style="background-image: radial-gradient(circle at 82% 35%, rgba(251,191,36,.28), transparent 42%), radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(135deg, #0f172a, #1e293b); background-size: auto, 22px 22px, auto;">
   <div class="grid items-center gap-2 md:grid-cols-2">
     <div class="p-8 md:p-10">
       <p class="text-xs font-bold uppercase tracking-widest text-sol-400">Panel comercial</p>
-      <h1 class="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">A quién llamar primero</h1>
+      <h1 class="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">A quién llamar <span class="text-sol-400">primero</span></h1>
       <p class="mt-3 max-w-md text-slate-300">Los contactos más cerca de comprar, arriba. Cada puntuación se explica con sus motivos.</p>
+      <!-- Resumen del día: son números reales de la cola de ahora mismo -->
+      <dl class="mt-6 flex flex-wrap gap-3 text-sm">
+        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15 backdrop-blur"><dt class="text-xs text-slate-300">En la cola</dt><dd class="text-xl font-extrabold">{{ cola | length }}</dd></div>
+        <div class="rounded-xl bg-red-500/20 px-4 py-2 ring-1 ring-red-400/30"><dt class="text-xs text-red-200">Calientes</dt><dd class="text-xl font-extrabold">{{ calientes }}</dd></div>
+        <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/15"><dt class="text-xs text-slate-300">Sin asignar</dt><dd class="text-xl font-extrabold">{{ sin_asignar }}</dd></div>
+        {% if atrasados %}<div class="rounded-xl bg-sol-500/20 px-4 py-2 ring-1 ring-sol-400/40"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd class="text-xl font-extrabold">{{ atrasados }}</dd></div>{% endif %}
+      </dl>
       <a href="/contactos/nuevo" class="mt-6 inline-block rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2 focus:ring-offset-noche-900">+ Nuevo contacto</a>
     </div>
-    <div class="h-52 md:h-64">{% include "_ilustracion.html" %}</div>
+    <div class="h-52 md:h-72">{% include "_ilustracion.html" %}</div>
   </div>
 </section>
 
@@ -31,13 +43,21 @@
   {"nombre": "Clasificador", "funcion": "Lee el mensaje y saca tipo de cliente, plazo e intención", "avatar": "🔎", "estado": "pendiente"},
   {"nombre": "Redactor", "funcion": "Prepara el borrador de la primera respuesta", "avatar": "✍️", "estado": "pendiente"},
   {"nombre": "Traspaso", "funcion": "Resume el historial en 5 líneas para otro comercial", "avatar": "🤝", "estado": "pendiente"}] %}
-<section class="mt-8" aria-labelledby="oficina">
-  <h2 id="oficina" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
+<section class="mt-10" aria-labelledby="oficina">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <h2 id="oficina" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
+    <!-- Leyenda: explica cómo se verá cada estado cuando los agentes trabajen -->
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Funcionando</li>
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-red-500"></span>Último intento con error</li>
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300"></span>Sin actividad / sin conectar</li>
+    </ul>
+  </div>
   <div class="mt-3 grid gap-4 sm:grid-cols-3">
     {% for a in lista %}
-    <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 {{ {'ok': 'border-t-4 border-t-emerald-500', 'error': 'border-t-4 border-t-red-500'}.get(a.estado, 'border-t-4 border-t-slate-200') }}">
       <div class="flex items-center gap-3">
-        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-noche-900 text-xl" aria-hidden="true">{{ a.avatar }}</span>
+        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-noche-900 text-xl ring-2 ring-sol-400/60" aria-hidden="true">{{ a.avatar }}</span>
         <div><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
       </div>
       <p class="mt-4 flex items-center gap-2 text-sm font-semibold">
@@ -52,28 +72,17 @@
   </div>
 </section>
 
-<!-- Resumen de la cola -->
-{% set calientes = cola | selectattr("temperatura", "equalto", "caliente") | list | length %}
-{% set sin_asignar = cola | rejectattr("comercial") | list | length %}
-<section class="mt-8 grid grid-cols-3 gap-4 text-center" aria-label="Resumen de la cola">
-  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p class="text-3xl font-extrabold">{{ cola | length }}</p><p class="text-xs text-slate-500">en la cola</p></div>
-  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p class="text-3xl font-extrabold text-red-600">{{ calientes }}</p><p class="text-xs text-slate-500">calientes</p></div>
-  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p class="text-3xl font-extrabold text-sol-600">{{ sin_asignar }}</p><p class="text-xs text-slate-500">sin asignar</p></div>
-</section>
-
 <!-- Cola de llamadas: llega ya ordenada desde el servidor -->
-<section class="mt-8 space-y-4" aria-label="Cola de llamadas">
+<h2 class="mt-10 text-sm font-bold uppercase tracking-wider text-slate-500">Cola de llamadas</h2>
+<section class="mt-3 space-y-4" aria-label="Cola de llamadas">
   {% for c in cola %}
-  <article class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
-    <div class="flex items-start gap-4">
-      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600" aria-label="Posición {{ loop.index }}">{{ loop.index }}</span>
+  <article class="rounded-2xl border-l-4 {{ acentos.get(c.temperatura, 'border-l-sky-400') }} bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
+    <div class="flex items-center gap-4">
+      <span class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-500 sm:flex" aria-label="Posición {{ loop.index }}">{{ loop.index }}</span>
       <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-bold"><a href="/contactos/{{ c.id }}" class="hover:text-sol-700 hover:underline">{{ c.nombre }}</a></h2>
-          <div class="flex items-center gap-3">
-            <span class="rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 {{ colores.get(c.temperatura, colores['frio']) }}">{{ c.temperatura }}</span>
-            <span data-puntuacion="{{ c.puntuacion }}" class="tabular-nums font-bold text-2xl">{{ c.puntuacion }}</span>
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-lg font-bold"><a href="/contactos/{{ c.id }}" class="hover:text-sol-700 hover:underline">{{ c.nombre }}</a></h3>
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ring-1 {{ colores.get(c.temperatura, colores['frio']) }}">{{ c.temperatura }}</span>
         </div>
         <p class="text-sm text-slate-500">
           {{ c.tipo_cliente or "Sin clasificar" }} ·
@@ -83,9 +92,6 @@
         <!-- Aviso calculado en el servidor (más de horas_aviso sin respuesta) -->
         <p class="mt-2 inline-block rounded-lg bg-red-50 px-2.5 py-1 text-sm font-semibold text-red-700 ring-1 ring-red-200">⚠ Sin responder desde hace más de {{ horas_aviso }} h</p>
         {% endif %}
-        <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100" role="presentation">
-          <div class="h-1.5 rounded-full {{ barras.get(c.temperatura, 'bg-sky-400') }}" style="width: {{ [c.puntuacion, 100] | min }}%"></div>
-        </div>
         <ul class="mt-3 flex flex-wrap gap-2">
           {% for motivo in c.motivos %}
           <li class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{{ motivo }}</li>
@@ -94,6 +100,7 @@
           {% endfor %}
         </ul>
       </div>
+      {{ anillo(c.puntuacion, c.temperatura, 72) }}
     </div>
   </article>
   {% else %}

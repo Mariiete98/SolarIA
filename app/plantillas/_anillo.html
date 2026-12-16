@@ -1,0 +1,14 @@
+{# Anillo de puntuación: un círculo que se llena según los puntos (0-100) y cambia de color
+   con la temperatura. Es solo SVG, sin animaciones. Uso: {{ anillo(c.puntuacion, c.temperatura) }} #}
+{% macro anillo(puntos, temperatura, tam=64) %}
+{% set trazo = {"caliente": "stroke-red-500", "templado": "stroke-amber-500", "frio": "stroke-sky-400"} %}
+{% set relleno = ([puntos, 100] | min) * 1.634 %}
+<div class="relative shrink-0" style="width: {{ tam }}px; height: {{ tam }}px">
+  <svg viewBox="0 0 64 64" class="h-full w-full -rotate-90" aria-hidden="true">
+    <circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="stroke-slate-100"/>
+    <circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round"
+            class="{{ trazo.get(temperatura, 'stroke-sky-400') }}" stroke-dasharray="{{ relleno | round(1) }} 163.4"/>
+  </svg>
+  <span data-puntuacion="{{ puntos }}" class="absolute inset-0 flex items-center justify-center tabular-nums font-bold text-2xl">{{ puntos }}</span>
+</div>
+{% endmacro %}
