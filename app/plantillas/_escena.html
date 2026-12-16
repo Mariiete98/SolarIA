@@ -10,6 +10,16 @@
       <stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#172554"/>
     </linearGradient>
     <radialGradient id="halo"><stop offset="0" stop-color="#fde68a" stop-opacity=".7"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+    <!-- Un panel solar: marco plateado, cristal azul con celdas y barras, brillo diagonal y patas -->
+    <linearGradient id="celdas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#1e3a8a"/><stop offset="1" stop-color="#172554"/></linearGradient>
+    <g id="pan">
+      <path d="M20 56v13M80 56v13" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+      <rect width="100" height="56" rx="3" fill="#cbd5e1"/>
+      <rect x="2.5" y="2.5" width="95" height="51" rx="1.5" fill="url(#celdas)"/>
+      <path d="M26.2 2.5v51M49.9 2.5v51M73.6 2.5v51M2.5 19.5h95M2.5 36.5h95" stroke="#93c5fd" stroke-opacity=".5" stroke-width=".9"/>
+      <path d="M14.4 2.5v51M38 2.5v51M61.7 2.5v51M85.4 2.5v51" stroke="#bfdbfe" stroke-opacity=".18" stroke-width=".5"/>
+      <path d="M2.5 2.5h46l-30 51h-16z" fill="#fff" opacity=".13"/>
+    </g>
   </defs>
   <rect width="1200" height="420" fill="url(#cielo)"/>
 
@@ -37,12 +47,12 @@
   <g class="par par2"><path d="M-40 300 Q150 235 330 275 T700 262 T1010 270 T1260 250 V430 H-40Z" fill="#0f2a4a" opacity=".75"/></g>
   <g class="par par3"><path d="M-40 330 Q200 280 420 318 T820 300 T1260 316 V430 H-40Z" fill="#0b1b33"/></g>
 
-  <!-- Campo de paneles en perspectiva: 4 filas, cada una más grande que la anterior -->
+  <!-- Campo de paneles en perspectiva: 3 filas, cada una más grande y más cercana -->
   <g class="par par3">
     <rect y="288" width="1200" height="140" fill="#07111f"/>
-    {% for r in range(4) %}{% set w = 62 + r * 20 %}{% set h = 16 + r * 6 %}{% set y = 296 + r * 30 %}
-    {% for c in range(-1, 19) %}
-    <rect x="{{ c * (w + 8) - r * 14 }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" rx="2" fill="url(#vidrio)" stroke="#7dd3fc" stroke-opacity=".45"/>
+    {% for s, y in [(0.5, 292), (0.75, 326), (1.05, 362)] %}{% set r = loop.index0 %}
+    {% for c in range(-2, 24) %}
+    <use href="#pan" transform="translate({{ c * 112 * s - r * 30 }} {{ y }}) scale({{ s }}) skewX(-18)"/>
     {% endfor %}{% endfor %}
   </g>
 </svg>
