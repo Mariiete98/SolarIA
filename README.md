@@ -66,7 +66,7 @@ uvicorn app.main:app --reload
 URL desplegada: *Pendiente*.
 
 ## 4. Cómo está hecho
-Python, FastAPI, Jinja2 con HTMX, SQLAlchemy y pytest.
+Python, FastAPI, Jinja2 con HTMX, SQLAlchemy y pytest. Detalle del frontend y el diseño: [docs/frontend.md](docs/frontend.md).
 
 ```mermaid
 flowchart LR
