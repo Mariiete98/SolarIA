@@ -145,3 +145,25 @@ def test_inventa_datos_detecta_eur_y_fechas_con_guiones(contacto):
     _, c = contacto
     assert ia.inventa_datos("Cuesta 5000 EUR.", c) is True
     assert ia.inventa_datos("Vamos el 15-01-2027.", c) is True
+
+
+# --- Mini oficina ---
+
+def test_agentes_sin_actividad(bd):
+    with bd() as sesion:
+        lista = ia.agentes(sesion)
+    assert [a["nombre"] for a in lista] == ["Clasificador", "Redactor", "Traspaso"]
+    assert [a["estado"] for a in lista] == ["sin", "sin", "pendiente"]
+    assert all(a["ultima"] is None and a["funcion"] for a in lista)
+
+
+def test_agentes_usa_la_ultima_ejecucion_de_cada_uno(contacto):
+    sesion, c = contacto
+    for agente, ok in [("clasificador", True), ("clasificador", False), ("redactor", True)]:
+        sesion.add(EjecucionIA(contacto_id=c.id, agente=agente, entrada="x", ok=ok))
+    sesion.commit()
+
+    clasificador, redactor, traspaso = ia.agentes(sesion)
+    assert clasificador["estado"] == "error"  # el último intento falló, aunque antes fue bien
+    assert redactor["estado"] == "ok" and redactor["ultima"] is not None
+    assert traspaso["estado"] == "pendiente"
