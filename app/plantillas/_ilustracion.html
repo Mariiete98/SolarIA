@@ -1,0 +1,38 @@
+<!-- Ilustración vectorial (SVG) de un sol y paneles solares. Se reutiliza desde otras plantillas con include de Jinja.
+     Dibujada a mano para el proyecto: no depende de imágenes externas. -->
+<svg viewBox="0 0 420 240" class="h-full w-full" role="img" aria-label="Ilustración de un sol sobre unos paneles solares">
+  <defs>
+    <radialGradient id="brillo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fbbf24" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cristal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <!-- Un panel: cristal azul con rejilla de celdas -->
+    <g id="panel">
+      <rect width="92" height="58" rx="3" fill="url(#cristal)" stroke="#93c5fd" stroke-width="1.5"/>
+      <path d="M30.7 0V58M61.3 0V58M0 19.3H92M0 38.7H92" stroke="#93c5fd" stroke-opacity=".55" stroke-width="1"/>
+    </g>
+  </defs>
+
+  <!-- Resplandor y sol -->
+  <circle cx="320" cy="70" r="85" fill="url(#brillo)"/>
+  <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round" opacity=".9">
+    <path d="M320 18v14M320 108v14M268 70h14M358 70h14M283 33l10 10M347 97l10 10M357 33l-10 10M293 97l-10 10"/>
+  </g>
+  <circle cx="320" cy="70" r="26" fill="#fbbf24"/>
+
+  <!-- Suelo -->
+  <path d="M0 232Q110 214 210 224T420 216V240H0Z" fill="#0b1220"/>
+
+  <!-- Patas y paneles (inclinados con skewX para dar sensación de perspectiva) -->
+  <g stroke="#64748b" stroke-width="3" stroke-linecap="round">
+    <path d="M70 178v42M170 178v42M270 178v42"/>
+  </g>
+  <g transform="translate(34 104) skewX(-16)">
+    <use href="#panel" x="0" y="0"/><use href="#panel" x="96" y="0"/><use href="#panel" x="192" y="0"/>
+    <use href="#panel" x="0" y="62"/><use href="#panel" x="96" y="62"/><use href="#panel" x="192" y="62"/>
+  </g>
+</svg>
