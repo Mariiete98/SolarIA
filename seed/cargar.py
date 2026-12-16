@@ -1,0 +1,64 @@
+"""Crea las tablas y mete datos de prueba. Se ejecuta con: python -m seed.cargar
+
+Todo es inventado. Si ya hay datos, no hace nada (así no se duplican).
+"""
+
+from app.bd import Base, Sesion, motor
+from app.modelos import Comercial, Contacto, Interaccion, Plantilla
+
+COMERCIALES = [
+    "Lucía Vera", "Iván Soto", "Nora Gil", "Hugo Marín",
+    "Elena Paz", "Bruno Rey", "Clara Sanz", "Adrián Lobo",
+]
+
+
+def cargar(sesion) -> bool:
+    """Mete los datos de prueba. Devuelve False si ya estaban."""
+    if sesion.query(Comercial).first():
+        return False
+
+    comerciales = [Comercial(nombre=nombre) for nombre in COMERCIALES]
+    sesion.add_all(comerciales)
+
+    contactos = [
+        Contacto(
+            nombre="Marta Ruiz", email="marta.ruiz@example.com",
+            mensaje_original="Otra empresa me ha pasado presupuesto, quiero decidir este mes",
+            tipo_cliente="unifamiliar", plazo="este_mes", factura_mensual=180,
+            otro_presupuesto=True, comercial=comerciales[0],
+            puntuacion=70, temperatura="caliente",
+            motivos=["plazo este mes +35", "unifamiliar +15", "competencia +10", "factura 180 € +10"],
+        ),
+        Contacto(
+            nombre="Talleres Ebro (ficticio)", email="talleres.ebro@example.com",
+            mensaje_original="Queremos saber cuánto ahorraríamos en la nave, ¿pueden visitarnos?",
+            tipo_cliente="nave", plazo="tres_meses", pide_visita=True, comercial=comerciales[1],
+            puntuacion=55, temperatura="templado",
+            motivos=["plazo 3 meses +20", "nave +20", "pide visita +15"],
+        ),
+        Contacto(
+            nombre="Jorge Pardo", email="jorge.pardo@example.com",
+            mensaje_original="Solo estoy mirando precios",
+            tipo_cliente="piso", plazo="solo_mirando",
+            puntuacion=5, temperatura="frio", motivos=["piso +5"],
+        ),
+    ]
+    # Cada contacto empieza su historial con el mensaje que envió
+    for contacto in contactos:
+        contacto.interacciones.append(
+            Interaccion(tipo="entrada", texto=contacto.mensaje_original, autor=contacto.nombre)
+        )
+    sesion.add_all(contactos)
+
+    saludo = "Hola, hemos recibido tu solicitud. Un comercial de SolarIA te contactará pronto."
+    sesion.add_all(
+        Plantilla(tipo_cliente=tipo, texto=saludo) for tipo in ["unifamiliar", "piso", "nave", None]
+    )
+    sesion.commit()
+    return True
+
+
+if __name__ == "__main__":
+    Base.metadata.create_all(motor)  # crea las tablas que falten
+    with Sesion() as sesion:
+        print("Datos cargados" if cargar(sesion) else "Ya había datos: no se ha cambiado nada")
