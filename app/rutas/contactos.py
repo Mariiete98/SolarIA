@@ -30,10 +30,11 @@ CampoForm = Annotated[str, Form()]
 
 @router.get("/")
 def inicio(request: Request, sesion: SesionBD):
-    """Página de inicio: la cola de a quién llamar, de mayor a menor puntuación."""
+    """Página de inicio: la mini oficina y la cola de a quién llamar, de mayor a menor puntuación."""
     return plantillas.TemplateResponse(request, "inicio.html", {
         "cola": servicio.cola(sesion, ahora()),
         "horas_aviso": servicio.HORAS_AVISO_SIN_RESPUESTA,
+        "agentes": ia.agentes(sesion),  # mini oficina: estado real de cada agente
     })
 
 

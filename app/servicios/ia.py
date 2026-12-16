@@ -184,3 +184,38 @@ def ia_fallo(sesion: Session, contacto_id: int) -> bool:
     for e in sesion.query(EjecucionIA).filter_by(contacto_id=contacto_id).order_by(EjecucionIA.id):
         ultimos[e.agente] = e
     return any(not e.ok for e in ultimos.values())
+
+
+# --- Mini oficina ---
+
+# (clave en ejecuciones_ia, nombre visible, qué hace)
+AGENTES = [
+    ("clasificador", "Clasificador", "Lee el mensaje y saca tipo de cliente, plazo e intención"),
+    ("redactor", "Redactor", "Prepara el borrador de la primera respuesta"),
+    ("traspaso", "Traspaso", "Resume el historial en 5 líneas para otro comercial"),
+]
+# Agentes que ya existen en el código. Traspaso aún no: se muestra como "pendiente" (Aún no conectado)
+CONECTADOS = {"clasificador", "redactor"}
+
+
+def agentes(sesion: Session) -> list[dict]:
+    """Estado de cada agente para la mini oficina, sacado de su última ejecución (nunca inventado).
+
+    estado: "ok" si la última fue bien, "error" si falló, "sin" si nunca ha trabajado,
+    "pendiente" si el agente todavía no existe. ultima: fecha de esa ejecución o None.
+    """
+    lista = []
+    for clave, nombre, funcion in AGENTES:
+        if clave not in CONECTADOS:
+            estado, ultima = "pendiente", None
+        else:
+            # Su ejecución más reciente, de cualquier contacto (id más alto = más reciente)
+            ultima = (sesion.query(EjecucionIA).filter_by(agente=clave)
+                      .order_by(EjecucionIA.id.desc()).first())
+            if ultima is None:
+                estado = "sin"
+            else:
+                estado = "ok" if ultima.ok else "error"
+        lista.append({"nombre": nombre, "funcion": funcion, "estado": estado,
+                      "ultima": ultima.creado_en if ultima else None})
+    return lista
