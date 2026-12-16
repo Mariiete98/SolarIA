@@ -1,4 +1,4 @@
-# CLAUDE.md: Calienta
+# CLAUDE.md: SolarIA
 
 ## Qué es
 Web para una empresa ficticia de placas solares (8 comerciales, 600 contactos al año).
