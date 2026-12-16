@@ -15,25 +15,33 @@
 {% set sin_asignar = cola | rejectattr("comercial") | list | length %}
 {% set atrasados = cola | selectattr("sin_responder") | list | length %}
 
-<!-- Banner: escena a ancho completo (cielo real, paneles, nubes) con el resumen del día encima -->
-<section id="escena" class="entra relative isolate min-h-[26rem] overflow-hidden rounded-3xl bg-noche-900 text-white shadow-xl ring-1 ring-white/10">
+<!-- PORTADA: ocupa toda la pantalla (de borde a borde) con la escena de fondo. Al abrir la página:
+     sale el sol, el campo de paneles asciende y el texto aparece en cadena (clase "entra" con retraso). -->
+<section id="escena" class="relative isolate left-1/2 -ml-[50vw] -mt-8 flex min-h-[calc(100svh-6.25rem)] w-screen overflow-hidden bg-noche-900 text-white">
   {% include "_escena.html" %}
   <!-- Degradado para que el texto se lea sobre cualquier cielo -->
-  <div class="absolute inset-0 bg-gradient-to-r from-noche-900/85 via-noche-900/40 via-40% to-transparent to-65%" aria-hidden="true"></div>
-  <div class="relative z-10 flex min-h-[26rem] flex-col justify-center p-8 md:p-12 md:max-w-xl">
-    <p class="text-xs font-bold uppercase tracking-widest text-sol-400">Panel comercial</p>
-    <h1 class="mt-2 text-4xl font-extrabold tracking-tight md:text-5xl">A quién llamar <span class="text-sol-400">primero</span></h1>
-    <p class="mt-3 max-w-md text-slate-200">Los contactos más cerca de comprar, arriba. Cada puntuación se explica con sus motivos.</p>
+  <div class="absolute inset-0 bg-gradient-to-r from-noche-900/80 via-noche-900/35 via-45% to-transparent to-70%" aria-hidden="true"></div>
+  <div class="relative z-10 mx-auto flex w-full max-w-5xl flex-col justify-center px-6 py-20">
+    <p class="entra text-xs font-bold uppercase tracking-[0.25em] text-sol-400" style="animation-delay: .5s">Panel comercial · SolarIA</p>
+    <h1 class="entra mt-3 max-w-2xl text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl" style="animation-delay: .7s">A quién llamar <span class="text-sol-400">primero</span></h1>
+    <p class="entra mt-5 max-w-lg text-lg text-slate-100" style="animation-delay: .9s">Los contactos más cerca de comprar, arriba. Cada puntuación se explica con sus motivos.</p>
     <!-- Resumen del día: son números reales de la cola de ahora mismo -->
-    <dl class="mt-6 flex flex-wrap gap-3 text-sm">
-      <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur"><dt class="text-xs text-slate-300">En la cola</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ cola | length }}</dd></div>
-      <div class="rounded-xl bg-red-500/25 px-4 py-2 ring-1 ring-red-300/40 backdrop-blur"><dt class="text-xs text-red-100">Calientes</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ calientes }}</dd></div>
-      <div class="rounded-xl bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur"><dt class="text-xs text-slate-300">Sin asignar</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ sin_asignar }}</dd></div>
-      {% if atrasados %}<div class="rounded-xl bg-sol-500/25 px-4 py-2 ring-1 ring-sol-300/50 backdrop-blur"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd data-contar class="text-xl font-extrabold tabular-nums">{{ atrasados }}</dd></div>{% endif %}
+    <dl class="entra mt-8 flex flex-wrap gap-3 text-sm" style="animation-delay: 1.1s">
+      <div class="rounded-2xl bg-white/10 px-5 py-3 ring-1 ring-white/25 backdrop-blur"><dt class="text-xs text-slate-200">En la cola</dt><dd data-contar class="text-3xl font-extrabold tabular-nums">{{ cola | length }}</dd></div>
+      <div class="rounded-2xl bg-red-500/25 px-5 py-3 ring-1 ring-red-300/40 backdrop-blur"><dt class="text-xs text-red-100">Calientes</dt><dd data-contar class="text-3xl font-extrabold tabular-nums">{{ calientes }}</dd></div>
+      <div class="rounded-2xl bg-white/10 px-5 py-3 ring-1 ring-white/25 backdrop-blur"><dt class="text-xs text-slate-200">Sin asignar</dt><dd data-contar class="text-3xl font-extrabold tabular-nums">{{ sin_asignar }}</dd></div>
+      {% if atrasados %}<div class="rounded-2xl bg-sol-500/25 px-5 py-3 ring-1 ring-sol-300/50 backdrop-blur"><dt class="text-xs text-sol-100">Atrasados +{{ horas_aviso }} h</dt><dd data-contar class="text-3xl font-extrabold tabular-nums">{{ atrasados }}</dd></div>{% endif %}
     </dl>
-    <a href="/contactos/nuevo" class="mt-6 inline-block w-fit rounded-lg bg-sol-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2 focus:ring-offset-noche-900">+ Nuevo contacto</a>
+    <div class="entra mt-8 flex flex-wrap items-center gap-3" style="animation-delay: 1.3s">
+      <a href="/contactos/nuevo" class="rounded-xl bg-sol-500 px-6 py-3 text-sm font-bold text-white shadow-lg hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2 focus:ring-offset-noche-900">+ Nuevo contacto</a>
+      <a href="#oficina" class="rounded-xl bg-white/10 px-6 py-3 text-sm font-semibold ring-1 ring-white/30 backdrop-blur hover:bg-white/20">Ver la cola ↓</a>
+    </div>
   </div>
-  <p id="hora-cielo" class="absolute bottom-3 right-4 z-10 text-xs text-white/70"></p>
+  <!-- Flecha para bajar a la mini oficina y la cola -->
+  <a href="#oficina" class="entra absolute bottom-5 left-1/2 z-10 -translate-x-1/2 text-white/80 hover:text-white" style="animation-delay: 1.8s" aria-label="Bajar a la cola de llamadas">
+    <svg class="rebote h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+  </a>
+  <p id="hora-cielo" class="absolute bottom-4 right-5 z-10 text-xs text-white/70"></p>
 </section>
 
 {# Mini oficina: si el servidor envía la lista "agentes", se pinta su estado real.
@@ -44,9 +52,9 @@
   {"nombre": "Clasificador", "funcion": "Lee el mensaje y saca tipo de cliente, plazo e intención", "estado": "pendiente"},
   {"nombre": "Redactor", "funcion": "Prepara el borrador de la primera respuesta", "estado": "pendiente"},
   {"nombre": "Traspaso", "funcion": "Resume el historial en 5 líneas para otro comercial", "estado": "pendiente"}] %}
-<section class="mt-10" aria-labelledby="oficina">
+<section id="oficina" class="mt-14 scroll-mt-20" aria-labelledby="oficina-titulo">
   <div class="flex flex-wrap items-end justify-between gap-2">
-    <h2 id="oficina" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
+    <h2 id="oficina-titulo" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
     <!-- Leyenda: explica cómo se verá cada estado cuando los agentes trabajen -->
     <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
       <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Funcionando</li>
@@ -131,7 +139,7 @@
     esc.style.setProperty("--estrellas", estrellas);
     // El sol recorre un arco de 6:00 a 20:00; de noche sale la luna
     const t = Math.min(Math.max((h - 6) / 14, 0), 1);
-    const x = dia ? 150 + 900 * t : 930, y = dia ? 300 - 230 * Math.sin(Math.PI * t) : 105;
+    const x = dia ? 150 + 900 * t : 900, y = dia ? 250 - 400 * Math.sin(Math.PI * t) : -110;
     document.getElementById("astro").setAttribute("transform", `translate(${x} ${y})`);
     document.getElementById("sol").style.display = dia ? "" : "none";
     document.getElementById("luna").style.display = dia ? "none" : "";
