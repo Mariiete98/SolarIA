@@ -17,7 +17,8 @@
 
 <!-- PORTADA: ocupa toda la pantalla (de borde a borde) con la escena de fondo. Al abrir la página:
      sale el sol, el campo de paneles asciende y el texto aparece en cadena (clase "entra" con retraso). -->
-<section id="escena" class="relative isolate left-1/2 -ml-[50vw] -mt-8 flex min-h-[calc(100svh-6.25rem)] w-screen overflow-hidden bg-noche-900 text-white">
+<section id="escena" class="relative isolate left-1/2 -ml-[50vw] -mt-8 flex min-h-[calc(100svh-6.25rem)] w-screen overflow-hidden bg-sky-600 text-white"
+         style="background-image: linear-gradient(to bottom, var(--cielo1, #0284c7), var(--cielo2, #bae6fd))">
   {% include "_escena.html" %}
   <!-- Degradado para que el texto se lea sobre cualquier cielo -->
   <div class="absolute inset-0 bg-gradient-to-r from-noche-900/80 via-noche-900/35 via-45% to-transparent to-70%" aria-hidden="true"></div>
@@ -64,7 +65,7 @@
   </div>
   <div class="mt-3 grid gap-4 sm:grid-cols-3">
     {% for a in lista %}
-    <article style="animation-delay: {{ loop.index0 * 90 }}ms" class="entra rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 {{ {'ok': 'border-t-4 border-t-emerald-500', 'error': 'border-t-4 border-t-red-500'}.get(a.estado, 'border-t-4 border-t-slate-200') }}">
+    <article style="animation-delay: {{ loop.index0 * 90 }}ms" class="revela rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 {{ {'ok': 'border-t-4 border-t-emerald-500', 'error': 'border-t-4 border-t-red-500'}.get(a.estado, 'border-t-4 border-t-slate-200') }}">
       <div class="overflow-hidden rounded-xl ring-1 ring-slate-200">{{ escritorio(a.nombre, a.estado) }}</div>
       <div class="mt-4"><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
       <p class="mt-3 flex items-center gap-2 text-sm font-semibold">
@@ -83,7 +84,7 @@
 <h2 class="mt-10 text-sm font-bold uppercase tracking-wider text-slate-500">Cola de llamadas</h2>
 <section class="mt-3 space-y-4" aria-label="Cola de llamadas">
   {% for c in cola %}
-  <article style="animation-delay: {{ ([loop.index0, 8] | min) * 60 }}ms" class="entra rounded-2xl border-l-4 {{ acentos.get(c.temperatura, 'border-l-sky-400') }} bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
+  <article style="animation-delay: {{ ([loop.index0, 8] | min) * 60 }}ms" class="revela rounded-2xl border-l-4 {{ acentos.get(c.temperatura, 'border-l-sky-400') }} bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
     <div class="flex items-center gap-4">
       <span class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-500 sm:flex" aria-label="Posición {{ loop.index }}">{{ loop.index }}</span>
       <div class="min-w-0 flex-1">
@@ -139,8 +140,10 @@
     esc.style.setProperty("--estrellas", estrellas);
     // El sol recorre un arco de 6:00 a 20:00; de noche sale la luna
     const t = Math.min(Math.max((h - 6) / 14, 0), 1);
-    const x = dia ? 150 + 900 * t : 900, y = dia ? 250 - 400 * Math.sin(Math.PI * t) : -110;
-    document.getElementById("astro").setAttribute("transform", `translate(${x} ${y})`);
+    const x = dia ? 8 + 84 * t : 82, y = dia ? 74 - 58 * Math.sin(Math.PI * t) : 20;
+    const astro = document.getElementById("astro");
+    astro.style.left = x + "%";
+    astro.style.top = y + "%";
     document.getElementById("sol").style.display = dia ? "" : "none";
     document.getElementById("luna").style.display = dia ? "none" : "";
     document.getElementById("hora-cielo").textContent =
