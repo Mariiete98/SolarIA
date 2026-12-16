@@ -16,6 +16,7 @@ from app.bd import obtener_sesion
 from app.modelos import Contacto, EjecucionIA
 from app.reloj import ahora
 from app.servicios import contactos as servicio
+from app.servicios import ia
 
 # Un "router" es un grupo de rutas que luego se añade a la aplicación en main.py
 router = APIRouter()
@@ -76,6 +77,7 @@ def ficha(request: Request, contacto_id: int, sesion: SesionBD):
         "horas_aviso": servicio.HORAS_AVISO_SIN_RESPUESTA,
         "borrador": servicio.borrador(sesion, contacto),
         "actividad_ia": actividad_ia,
+        "ia_fallo": ia.ia_fallo(sesion, contacto_id),
     })
 
 
@@ -88,4 +90,14 @@ def responder(contacto_id: int, sesion: SesionBD, texto: CampoForm = ""):
     if not texto.strip():
         raise HTTPException(status_code=400, detail="La respuesta no puede estar vacía")
     servicio.confirmar_respuesta(sesion, contacto, texto.strip(), ahora())
+    return RedirectResponse(f"/contactos/{contacto_id}", status_code=303)
+
+
+@router.post("/contactos/{contacto_id}/reintentar_ia")
+def reintentar_ia(contacto_id: int, sesion: SesionBD):
+    """Vuelve a pasar el contacto por la IA (clasificar y redactar) tras un fallo."""
+    contacto = sesion.get(Contacto, contacto_id)
+    if contacto is None:
+        raise HTTPException(status_code=404, detail="Contacto no encontrado")
+    servicio.procesar_con_ia(sesion, contacto)
     return RedirectResponse(f"/contactos/{contacto_id}", status_code=303)

@@ -28,3 +28,17 @@ def bd(tmp_path):
     yield Sesiones
     app.dependency_overrides.clear()
     motor.dispose()
+
+
+@pytest.fixture(autouse=True)
+def sin_gemini(monkeypatch):
+    """Ningún test llama a Gemini de verdad (regla 13), aunque haya clave en el .env.
+
+    Por defecto, "Gemini" falla. El test que quiera respuestas las pone él con monkeypatch.
+    """
+    from app.servicios import ia
+
+    def desactivado(rol, texto, esquema):
+        raise RuntimeError("Gemini desactivado en tests")
+
+    monkeypatch.setattr(ia, "_llamar_gemini", desactivado)

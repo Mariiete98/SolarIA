@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.modelos import Contacto, Interaccion, Plantilla
+from app.servicios import ia
 from app.servicios.puntuacion import puntuar
 
 # Horas que puede esperar un contacto sin respuesta antes de que salga el aviso
@@ -49,9 +50,23 @@ def crear_contacto(sesion: Session, nombre: str, email: str, mensaje_original: s
         Interaccion(tipo="entrada", texto=mensaje_original, autor=nombre),
         Interaccion(tipo="acuse", texto=TEXTO_ACUSE, autor=AUTOR_SISTEMA),
     ]
+    # Primero se guarda: si la IA falla, el contacto ya está a salvo (regla 4)
     sesion.add(contacto)
     sesion.commit()
+    procesar_con_ia(sesion, contacto)
     return contacto
+
+
+def procesar_con_ia(sesion: Session, contacto: Contacto) -> None:
+    """Clasifica con la IA, vuelve a puntuar y pide un borrador. También sirve para reintentar.
+
+    Si un agente falla, queda apuntado en ejecuciones_ia y se sigue con lo que haya:
+    sin clasificar se usa la plantilla genérica; sin borrador de la IA, la plantilla.
+    """
+    if ia.clasificar(sesion, contacto):
+        puntuar(contacto)  # la puntuación la deciden las reglas, con los datos que extrajo la IA
+    ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
+    sesion.commit()
 
 
 def sin_responder(contacto: Contacto, momento: datetime) -> bool:
@@ -89,10 +104,14 @@ def cola(sesion: Session, momento: datetime) -> list[dict]:
 
 
 def borrador(sesion: Session, contacto: Contacto) -> str:
-    """Texto propuesto para la primera respuesta: la plantilla de su tipo de cliente.
+    """Texto propuesto para la primera respuesta: el último borrador de la IA o, si no hay, la plantilla."""
+    borradores_ia = [i for i in contacto.interacciones if i.tipo == "borrador_ia"]
+    # El de id más alto es el más reciente (dos pueden tener la misma hora)
+    return max(borradores_ia, key=lambda i: i.id).texto if borradores_ia else plantilla_de(sesion, contacto)
 
-    shortcut: es la plantilla fija; cuando exista el Redactor (IA), usar su borrador si lo hay.
-    """
+
+def plantilla_de(sesion: Session, contacto: Contacto) -> str:
+    """La plantilla fija de su tipo de cliente (o la genérica). Es el plan B si la IA falla."""
     plantilla = (
         sesion.query(Plantilla).filter_by(tipo_cliente=contacto.tipo_cliente).first()
         or sesion.query(Plantilla).filter_by(tipo_cliente=None).first()  # la genérica
