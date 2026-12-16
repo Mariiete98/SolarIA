@@ -14,6 +14,31 @@
   <main class="max-w-3xl mx-auto p-8">
     <h1 class="text-4xl font-bold">SolarIA</h1>
     <p class="mt-2 text-lg">A quién llamar primero.</p>
+    <a href="/contactos/nuevo" class="inline-block mt-3 text-amber-700 underline">+ Nuevo contacto</a>
+
+    <!-- Cola de llamadas: llega ya ordenada desde main.py -->
+    <section class="mt-6 space-y-3">
+      {% for c in cola %}
+      <article class="bg-white rounded-lg shadow p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">{{ c.nombre }}</h2>
+          <span class="font-bold text-2xl">{{ c.puntuacion }}</span>
+        </div>
+        <p class="text-sm text-slate-600">
+          {{ c.tipo_cliente }} · {{ c.temperatura }} ·
+          Comercial: {{ c.comercial or "Sin asignar" }}
+        </p>
+        <ul class="mt-2 list-disc list-inside text-sm">
+          {% for motivo in c.motivos %}
+          <li>{{ motivo }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% else %}
+      <!-- Estado vacío: no hay contactos en la cola -->
+      <p class="text-slate-500">No hay contactos en la cola todavía.</p>
+      {% endfor %}
+    </section>
   </main>
 </body>
 </html>
