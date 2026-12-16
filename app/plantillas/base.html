@@ -5,6 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.classList.add("js")</script>
   <title>{% block titulo %}SolarIA{% endblock %} · SolarIA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,6 +36,25 @@
     @keyframes sale { from { transform: translateY(190px); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes titila { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
     @keyframes resp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+    @keyframes sube-campo { from { transform: translateY(110px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes rebote { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+    html { scroll-behavior: smooth; }
+    .sube-campo { animation: sube-campo 1.8s cubic-bezier(.2,.7,.2,1) .1s both; }
+    .rebote { animation: rebote 2s ease-in-out infinite; }
+    @keyframes nube-vw { from { transform: translateX(-35vw); } to { transform: translateX(125vw); } }
+    @keyframes mota { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .85; } 100% { transform: translateY(-85vh); opacity: 0; } }
+    @keyframes destello-campo { 0%, 58% { transform: translateX(-150%) skewX(-20deg); } 100% { transform: translateX(700%) skewX(-20deg); } }
+    @keyframes giro-rayos { to { transform: rotate(360deg); } }
+    .nube-vw { left: 0; animation: nube-vw linear infinite; }
+    .mota { animation: mota linear infinite; }
+    .destello-campo { animation: destello-campo 8s ease-in-out infinite; }
+    /* Rayos de luz del sol: franjas difuminadas que giran muy despacio */
+    .rayos-luz { background: repeating-conic-gradient(from 0deg, rgba(254,240,138,.30) 0deg 5deg, transparent 5deg 20deg);
+                 -webkit-mask-image: radial-gradient(circle, #000 5%, transparent 68%); mask-image: radial-gradient(circle, #000 5%, transparent 68%);
+                 animation: giro-rayos 120s linear infinite; }
+    /* Aparecer al hacer scroll: el script añade .visible cuando el elemento entra en pantalla */
+    .js .revela:not(.visible) { opacity: 0; transform: translateY(22px); }
+    .revela.visible { animation: subir .7s cubic-bezier(.2,.7,.2,1) backwards; }
     .nube { animation: nube linear infinite; }
     .sale { animation: sale 2.2s cubic-bezier(.2,.7,.2,1) .2s both; }
     .titila { animation: titila 3s ease-in-out infinite; }
@@ -44,16 +64,16 @@
     .par1 { transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -3px)); }
     .par2 { transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -5px)); }
     .par3 { transform: translate(calc(var(--mx, 0) * -26px), calc(var(--my, 0) * -8px)); }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .js .revela:not(.visible) { opacity: 1 !important; transform: none !important; } *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
-<body class="min-h-full bg-slate-50 font-sans text-slate-800 antialiased flex flex-col">
+<body class="min-h-full overflow-x-hidden bg-slate-50 font-sans text-slate-800 antialiased flex flex-col">
   <!-- Aviso permanente: regla 9 (nada se envía de verdad) -->
   <p class="bg-noche-900 text-sol-400 text-center text-xs font-semibold tracking-wide py-1.5 px-4">
     SIMULACIÓN · Empresa y datos inventados. No se envía nada de verdad.
   </p>
 
-  <header class="bg-white border-b border-slate-200">
+  <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-md">
     <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
       <a href="/" class="flex items-center gap-2.5 font-extrabold text-xl tracking-tight">
         <!-- Logo: un sol -->
@@ -78,6 +98,11 @@
     SolarIA · Proyecto de equipo con datos inventados · Ningún mensaje sale de esta aplicación
   </footer>
   <script>
+    // Elementos con la clase "revela": aparecen (suben y se muestran) al entrar en pantalla al hacer scroll
+    const observador = new IntersectionObserver((entradas) => {
+      entradas.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visible"); observador.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".revela").forEach((el) => observador.observe(el));
     // Los números del banner suben desde 0 hasta su valor real (si no hay "reducir movimiento")
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.querySelectorAll("[data-contar]").forEach((el) => {
