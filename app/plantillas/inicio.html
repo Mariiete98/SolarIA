@@ -74,7 +74,7 @@
         </div>
         <p class="text-sm text-slate-500">
           {{ c.tipo_cliente or "Sin clasificar" }} ·
-          Comercial: <span class="font-semibold text-slate-700">{{ c.comercial.nombre if c.comercial else "Sin asignar" }}</span>
+          Comercial: <span class="font-semibold text-slate-700">{{ c.comercial or "Sin asignar" }}</span>
         </p>
         {% if c.sin_responder %}
         <!-- Aviso calculado en el servidor (más de horas_aviso sin respuesta) -->
