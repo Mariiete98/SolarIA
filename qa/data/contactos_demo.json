@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Maria Lopez",
+    "email": "maria@example.com",
+    "phone": "600000001",
+    "type": "Particular",
+    "property_type": "Vivienda",
+    "purchase_timeline": "Este mes",
+    "message": "Quiero instalar placas solares este mes",
+    "priority": "Alta",
+    "reason": "Tiene intención de compra inmediata",
+    "status": "Pendiente"
+  },
+  {
+    "name": "Taller Norte",
+    "email": "taller@example.com",
+    "phone": "600000002",
+    "type": "Empresa",
+    "property_type": "Nave industrial",
+    "purchase_timeline": "En 3 meses",
+    "message": "Queremos estudiar una instalación solar",
+    "priority": "Media",
+    "reason": "Está estudiando opciones",
+    "status": "Pendiente"
+  },
+  {
+    "name": "Javier Martin",
+    "email": "javier@example.com",
+    "phone": "600000003",
+    "type": "Particular",
+    "property_type": "Vivienda",
+    "purchase_timeline": "Sin definir",
+    "message": "Llevo varios dias esperando respuesta",
+    "priority": "Alta",
+    "reason": "Contacto pendiente de respuesta",
+    "status": "Pendiente"
+  },
+  {
+    "name": "Familia Garcia",
+    "email": "familia@example.com",
+    "phone": "600000004",
+    "type": "Particular",
+    "property_type": "Vivienda",
+    "purchase_timeline": "Sin prisa",
+    "message": "Estamos comparando presupuestos",
+    "priority": "Baja",
+    "reason": "Todavia está comparando opciones",
+    "status": "Contactado"
+  },
+  {
+    "name": "Restaurante Sol",
+    "email": "restaurante@example.com",
+    "phone": "600000005",
+    "type": "Empresa",
+    "property_type": "Local comercial",
+    "purchase_timeline": "En 6 meses",
+    "message": "Queremos conocer las opciones de instalacion",
+    "priority": "Media",
+    "reason": "Interes comercial en estudio",
+    "status": "Pendiente"
+  }
+]
