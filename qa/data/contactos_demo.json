@@ -1,0 +1,67 @@
+[
+  {
+    "nombre": "María López",
+    "email": "maria@example.com",
+    "mensaje_original": "Quiero instalar placas en mi casa este mes. Pago unos 180 € de luz, ¿podéis venir a verla?",
+    "canal_origen": "web",
+    "tipo_cliente": "unifamiliar",
+    "plazo": "este_mes",
+    "factura_mensual": 180,
+    "pide_visita": true,
+    "otro_presupuesto": false,
+    "estado": "nuevo",
+    "esperado": {"puntuacion": 75, "temperatura": "caliente"}
+  },
+  {
+    "nombre": "Taller Norte (ficticio)",
+    "email": "taller@example.com",
+    "mensaje_original": "Queremos estudiar una instalación solar en la nave en los próximos 3 meses",
+    "canal_origen": "feria",
+    "tipo_cliente": "nave",
+    "plazo": "tres_meses",
+    "factura_mensual": null,
+    "pide_visita": false,
+    "otro_presupuesto": false,
+    "estado": "nuevo",
+    "esperado": {"puntuacion": 40, "temperatura": "templado"}
+  },
+  {
+    "nombre": "Javier Martín",
+    "email": "javier@example.com",
+    "mensaje_original": "Vivo en un piso y me interesa, pero llevo días esperando respuesta",
+    "canal_origen": "web",
+    "tipo_cliente": "piso",
+    "plazo": null,
+    "factura_mensual": null,
+    "pide_visita": false,
+    "otro_presupuesto": false,
+    "estado": "nuevo",
+    "esperado": {"puntuacion": 5, "temperatura": "frio"}
+  },
+  {
+    "nombre": "Familia García",
+    "email": "familia@example.com",
+    "mensaje_original": "Solo estamos mirando, ya tenemos un presupuesto de otra empresa",
+    "canal_origen": "anuncio",
+    "tipo_cliente": "unifamiliar",
+    "plazo": "solo_mirando",
+    "factura_mensual": null,
+    "pide_visita": false,
+    "otro_presupuesto": true,
+    "estado": "respondido",
+    "esperado": {"puntuacion": 25, "temperatura": "frio"}
+  },
+  {
+    "nombre": "Restaurante Sol (ficticio)",
+    "email": "restaurante@example.com",
+    "mensaje_original": "Queremos conocer las opciones de instalación",
+    "canal_origen": "web",
+    "tipo_cliente": null,
+    "plazo": null,
+    "factura_mensual": null,
+    "pide_visita": false,
+    "otro_presupuesto": false,
+    "estado": "nuevo",
+    "esperado": {"puntuacion": 0, "temperatura": "frio"}
+  }
+]
