@@ -1,4 +1,4 @@
-# Calienta
+# SolarIA
 > La herramienta que dice a los comerciales de SolarIA, una empresa de placas solares, a quién llamar primero y les prepara la respuesta.
 
 **Simulación:** empresa y datos inventados. No se envía nada de verdad.
