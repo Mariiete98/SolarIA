@@ -98,3 +98,10 @@ def test_la_portada_tiene_la_casa_3d_con_los_datos_reales_y_el_seguidor_solar():
     assert "caja.remove()" in inicio
     # Los paneles del campo se inclinan con la variable --incl calculada por la hora del sol
     assert "panel-inc" in inicio and '"--incl"' in inicio
+
+
+def test_el_cielo_avanza_con_el_scroll_y_lo_dice():
+    inicio = cliente.get("/").text
+    # La hora real al abrir; al hacer scroll avanza y la etiqueta avisa de que es simulada
+    assert "hora simulada con el scroll" in inicio and 'addEventListener("scroll"' in inicio
+    assert "solaria:hora" in inicio  # la casa 3D escucha el mismo reloj
