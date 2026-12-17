@@ -41,3 +41,15 @@ def test_formulario_tiene_los_cuatro_campos_y_los_tres_canales():
 def test_formulario_avisa_de_que_es_simulacion():
     respuesta = cliente.get("/contactos/nuevo")
     assert "SIMULACIÓN" in respuesta.text
+
+
+def test_los_contactos_de_prueba_tienen_acuse_como_en_la_app(bd):
+    # Como al crear un contacto en la app: su mensaje de entrada y el acuse simulado
+    from app.modelos import Contacto
+    from app.servicios.contactos import AUTOR_SISTEMA, TEXTO_ACUSE
+    with bd() as sesion:
+        cargar(sesion)
+        for contacto in sesion.query(Contacto):
+            entrada, acuse = contacto.interacciones
+            assert (entrada.tipo, acuse.tipo) == ("entrada", "acuse")
+            assert (acuse.texto, acuse.autor) == (TEXTO_ACUSE, AUTOR_SISTEMA)
