@@ -18,6 +18,11 @@ HORAS_AVISO_SIN_RESPUESTA = 24
 
 CANALES = ("web", "feria", "anuncio")
 
+# Tamaño máximo de cada campo: evita mandar textos enormes a Gemini (cuesta dinero) y a la BD
+MAX_NOMBRE = 100
+MAX_EMAIL = 120
+MAX_MENSAJE = 2000
+
 # Solo emails inventados: así nadie mete datos reales por error en la demo
 EMAIL_INVENTADO = re.compile(r"^[^@\s]+@example\.com$")
 
@@ -41,6 +46,12 @@ def validar(nombre: str, email: str, mensaje_original: str, canal_origen: str) -
         errores.append("El mensaje es obligatorio.")
     if canal_origen not in CANALES:
         errores.append("El canal debe ser web, feria o anuncio.")
+    if len(nombre) > MAX_NOMBRE:
+        errores.append(f"El nombre no puede pasar de {MAX_NOMBRE} caracteres.")
+    if len(email) > MAX_EMAIL:
+        errores.append(f"El email no puede pasar de {MAX_EMAIL} caracteres.")
+    if len(mensaje_original) > MAX_MENSAJE:
+        errores.append(f"El mensaje no puede pasar de {MAX_MENSAJE} caracteres.")
     return errores
 
 

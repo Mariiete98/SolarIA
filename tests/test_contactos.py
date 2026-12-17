@@ -437,3 +437,20 @@ def test_ficha_preselecciona_al_sugerido_y_explica_por_que(bd):
     ficha = cliente.get("/contactos/3").text  # Jorge Pardo, sin asignar
     assert '<option value="3" selected>Nora Gil</option>' in ficha
     assert "Sugerido: Nora Gil" in ficha
+
+
+def test_textos_demasiado_largos_se_rechazan(bd):
+    largo = dict(DATOS, nombre="A" * 101, mensaje_original="x" * 2001,
+                 email="a" * 110 + "@example.com")  # 122 caracteres
+    respuesta = cliente.post("/contactos", data=largo)
+    assert respuesta.status_code == 400
+    assert "El nombre no puede pasar de 100 caracteres." in respuesta.text
+    assert "El mensaje no puede pasar de 2000 caracteres." in respuesta.text
+    assert "El email no puede pasar de 120 caracteres." in respuesta.text
+    with bd() as sesion:
+        assert sesion.query(Contacto).count() == 0
+
+
+def test_textos_justo_en_el_limite_se_aceptan(bd):
+    justo = dict(DATOS, nombre="A" * 100, mensaje_original="x" * 2000)
+    assert cliente.post("/contactos", data=justo, follow_redirects=False).status_code == 303
