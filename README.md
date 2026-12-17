@@ -140,7 +140,6 @@ flowchart LR
   - Las horas se muestran en UTC (una hora menos que en España en invierno).
   - No hay pantalla para gestionar comerciales.
   - No limita las peticiones por IP ni protege contra CSRF (un ataque que envía formularios en nombre del usuario).
-  - Una ficha que no existe devuelve un error 404 en JSON, no una página.
   - En el peor caso, guardar un contacto puede tardar unos 40 segundos si Gemini no responde.
 - Qué haríamos distinto:
 - Qué nos llevamos:
