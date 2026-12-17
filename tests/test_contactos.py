@@ -258,6 +258,20 @@ def test_reasignar_sin_gemini_reasigna_igual_con_resumen_fijo(bd):
         assert sesion.get(Contacto, contacto_id).comercial_id == otro_id
         [traspaso] = traspasos(sesion, contacto_id)
         assert "Resumen automático no disponible" in traspaso.texto
+
+
+def test_la_ficha_muestra_el_ultimo_traspaso_en_el_recorrido(bd):
+    contacto_id, _, _ = contacto_con_comercial(bd)  # contacto 1, de Lucía Vera
+    with bd() as sesion:
+        ivan, nora = (sesion.query(Comercial).filter_by(nombre=n).one().id for n in ["Iván Soto", "Nora Gil"])
+    cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": ivan})
+    cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": nora})
+
+    ficha = cliente.get(f"/contactos/{contacto_id}").text
+    # Solo el recorrido: el historial de más abajo enseña los dos traspasos, y está bien
+    recorrido = ficha.split('aria-label="Recorrido del contacto"')[1].split("</nav>")[0]
+    assert "De Iván Soto a Nora Gil." in recorrido
+    assert "De Lucía Vera" not in recorrido
     assert "Reintentar" in cliente.get(f"/contactos/{contacto_id}").text
 
 

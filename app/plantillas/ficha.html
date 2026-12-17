@@ -62,7 +62,8 @@
    pasar en cualquier momento, por eso va aparte y solo se muestra si ha ocurrido. Nada simulado. #}
 {% set acuse = c.interacciones | selectattr("tipo", "equalto", "acuse") | first %}
 {% set enviada = c.interacciones | selectattr("tipo", "equalto", "respuesta_enviada") | first %}
-{% set traspaso = c.interacciones | selectattr("tipo", "equalto", "traspaso") | first %}
+{# El último traspaso (el historial va de más antiguo a más nuevo); "list" porque "last" lo necesita #}
+{% set traspaso = c.interacciones | selectattr("tipo", "equalto", "traspaso") | list | last %}
 {% set clasif = ([c.tipo_cliente | capitalize] if c.tipo_cliente else []) + ([plazos.get(c.plazo, c.plazo)] if c.plazo else []) %}
 {% set pasos = [
   {"t": "Llegó", "ok": true, "f": c.creado_en, "d": "Por " ~ c.canal_origen},
