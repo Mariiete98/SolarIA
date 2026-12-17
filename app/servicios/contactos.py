@@ -123,6 +123,41 @@ def reasignar(sesion: Session, contacto: Contacto, comercial: Comercial) -> bool
     return True
 
 
+def sugerir_comercial(sesion: Session, contacto: Contacto, momento: datetime) -> dict | None:
+    """Comercial que se propone para el contacto, con el motivo. Lo confirma una persona (regla 5).
+
+    Regla fija y explicable (no la decide la IA): primero quien menos casos abiertos tiene
+    (contactos asignados en estado "nuevo"); si empatan, quien lleva más tiempo sin recibir un
+    caso por traspaso. Solo comerciales activos y nunca el que ya lleva el contacto.
+    Devuelve {"comercial", "motivo"} o None si no hay a quién proponer.
+    """
+    candidatos = (sesion.query(Comercial).filter_by(activo=True)
+                  .filter(Comercial.id != contacto.comercial_id).all())
+    if not candidatos:
+        return None
+    traspasos = sesion.query(Interaccion).filter_by(tipo="traspaso").all()
+
+    def datos(comercial: Comercial) -> tuple[int, datetime | None]:
+        abiertos = sesion.query(Contacto).filter_by(comercial_id=comercial.id, estado="nuevo").count()
+        # La primera línea de un traspaso es "De X a <nombre>." (ver reasignar)
+        recibidos = [i.creado_en for i in traspasos
+                     if i.texto.splitlines()[0].endswith(f" a {comercial.nombre}.")]
+        return abiertos, max(recibidos, default=None)
+
+    # Quien nunca ha recibido un caso cuenta como el que más tiempo lleva sin recibirlo
+    info = {c.id: datos(c) for c in candidatos}
+    elegido = min(candidatos, key=lambda c: (info[c.id][0], info[c.id][1] or datetime.min, c.id))
+    abiertos, ultimo = info[elegido.id]
+    casos = "1 caso abierto" if abiertos == 1 else f"{abiertos} casos abiertos"
+    if ultimo is None:
+        cuando = "aún no ha recibido casos por traspaso"
+    elif momento - ultimo < timedelta(days=1):
+        cuando = f"último caso recibido hace {int((momento - ultimo).total_seconds() // 3600)} h"
+    else:
+        cuando = f"último caso recibido hace {(momento - ultimo).days} días"
+    return {"comercial": elegido, "motivo": f"{casos}, {cuando}"}
+
+
 def sin_responder(contacto: Contacto, momento: datetime) -> bool:
     """True si el contacto sigue sin respuesta y lleva más horas de las permitidas.
 
