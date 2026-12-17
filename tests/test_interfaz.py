@@ -62,3 +62,11 @@ def test_la_cola_pinta_hace_cuanto_llego_si_el_servidor_envia_creado_en():
     sin = plantilla.render(cola=[contacto], horas_aviso=24, agentes=[])
     assert 'data-desde="2026-12-16T09:00:00Z"' in con
     assert "<time data-desde" not in sin  # sin la fecha no se pinta nada y no se rompe
+
+
+def test_toda_la_tarjeta_de_la_cola_es_pulsable():
+    cliente.post("/contactos", data=DATOS)
+    html = cliente.get("/").text
+    # El enlace del nombre se estira (after:inset-0) sobre la tarjeta, que es "relative"
+    assert "after:inset-0" in html and "group relative" in html
+    assert html.count('href="/contactos/1"') == 1  # sigue habiendo un único enlace por contacto
