@@ -9,6 +9,9 @@ import re
 import subprocess
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from app.main import app
 from app.modelos import Contacto
 from seed.cargar import cargar
 
@@ -86,3 +89,33 @@ def test_los_datos_de_prueba_usan_emails_inventados(bd):
     demo = json.loads((RAIZ / "qa" / "data" / "contactos_demo.json").read_text(encoding="utf-8"))
     emails += [c["email"] for c in demo]
     assert emails and all(e.endswith("@example.com") for e in emails), emails
+
+
+# --- La web pública (seguridad básica) ---
+
+cliente = TestClient(app)
+ATAQUE = "<script>alert('xss')</script>"
+
+
+def test_lo_que_escribe_el_cliente_nunca_se_ejecuta_como_html(bd):
+    # Jinja2 escapa el texto: "<script>" se muestra como texto, no se ejecuta (XSS)
+    cliente.post("/contactos", data={"nombre": ATAQUE, "email": "xss@example.com",
+                                     "mensaje_original": f"Hola {ATAQUE}", "canal_origen": "web"})
+    for pagina in ("/", "/contactos/1"):
+        html = cliente.get(pagina).text
+        assert ATAQUE not in html, f"{pagina} pinta HTML del cliente sin escapar"
+        assert "&lt;script&gt;" in html
+
+
+def test_la_documentacion_automatica_no_se_publica():
+    # FastAPI publica /docs por defecto: en la URL pública enseñaría todas las rutas
+    for ruta in ("/docs", "/redoc", "/openapi.json"):
+        assert cliente.get(ruta).status_code == 404, ruta
+
+
+def test_todas_las_respuestas_llevan_cabeceras_de_seguridad():
+    for ruta in ("/", "/contactos/nuevo", "/health"):
+        cabeceras = cliente.get(ruta).headers
+        assert cabeceras["X-Content-Type-Options"] == "nosniff"  # el navegador no "adivina" tipos
+        assert cabeceras["X-Frame-Options"] == "DENY"  # nadie puede meter la web en un iframe
+        assert cabeceras["Referrer-Policy"] == "same-origin"  # no se filtran URLs a otras webs

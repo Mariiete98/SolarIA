@@ -446,3 +446,20 @@ def test_cola_incluye_cuando_llego_cada_contacto(bd):
         elementos = cola(sesion, datetime(2026, 12, 17, 10, 0))
         contactos = {c.id: c for c in sesion.query(Contacto)}
         assert elementos and all(e["creado_en"] == contactos[e["id"]].creado_en for e in elementos)
+
+
+def test_textos_demasiado_largos_se_rechazan(bd):
+    largo = dict(DATOS, nombre="A" * 101, mensaje_original="x" * 2001,
+                 email="a" * 110 + "@example.com")  # 122 caracteres
+    respuesta = cliente.post("/contactos", data=largo)
+    assert respuesta.status_code == 400
+    assert "El nombre no puede pasar de 100 caracteres." in respuesta.text
+    assert "El mensaje no puede pasar de 2000 caracteres." in respuesta.text
+    assert "El email no puede pasar de 120 caracteres." in respuesta.text
+    with bd() as sesion:
+        assert sesion.query(Contacto).count() == 0
+
+
+def test_textos_justo_en_el_limite_se_aceptan(bd):
+    justo = dict(DATOS, nombre="A" * 100, mensaje_original="x" * 2000)
+    assert cliente.post("/contactos", data=justo, follow_redirects=False).status_code == 303

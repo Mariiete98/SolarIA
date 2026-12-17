@@ -76,7 +76,9 @@ esquema Pydantic y su función. Lo común (llamada a Gemini, validación, regist
 15. Nada va directo a `main`: issue con una persona responsable, rama, PR y revisión de otra.
 16. Cada PR indica qué hizo la IA y qué corregimos. Los tests se ejecutan solos en cada PR.
 17. `tests/test_normas.py` comprueba solo las reglas 9, 11 y 12 (claves, .env, Gemini solo en
-    ia.py, reloj, emails inventados). Si falla, se arregla el código, nunca el test.
+    ia.py, reloj, emails inventados) y la seguridad básica de la web (texto del cliente escapado,
+    sin /docs, cabeceras de seguridad). Si falla, se arregla el código, nunca el test.
+18. Los campos del formulario tienen tamaño máximo (nombre 100, email 120, mensaje 2000).
 
 ## Cómo debe trabajar Claude
 - Antes de modificar: revisa lo que ya existe y di qué ficheros vas a tocar y por qué.
