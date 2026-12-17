@@ -58,19 +58,23 @@
   </div>
 </section>
 
-{# RECORRIDO: cada paso se enciende solo si de verdad consta (historial o clasificación). Nada simulado. #}
+{# RECORRIDO: termina en «Respondido» (el contacto sale de la cola). El traspaso es opcional y puede
+   pasar en cualquier momento, por eso va aparte y solo se muestra si ha ocurrido. Nada simulado. #}
 {% set acuse = c.interacciones | selectattr("tipo", "equalto", "acuse") | first %}
 {% set enviada = c.interacciones | selectattr("tipo", "equalto", "respuesta_enviada") | first %}
 {% set traspaso = c.interacciones | selectattr("tipo", "equalto", "traspaso") | first %}
+{% set clasif = ([c.tipo_cliente | capitalize] if c.tipo_cliente else []) + ([plazos.get(c.plazo, c.plazo)] if c.plazo else []) %}
 {% set pasos = [
-  {"t": "Llegó", "ok": true, "f": c.creado_en},
-  {"t": "Acuse enviado", "ok": acuse is defined, "f": acuse.creado_en if acuse else none},
-  {"t": "Clasificado por la IA", "ok": c.clasificado_por == "ia", "f": none},
-  {"t": "Respondido", "ok": enviada is defined, "f": enviada.creado_en if enviada else none},
-  {"t": "Traspasado", "ok": traspaso is defined, "f": traspaso.creado_en if traspaso else none}] %}
+  {"t": "Llegó", "ok": true, "f": c.creado_en, "d": "Por " ~ c.canal_origen},
+  {"t": "Acuse enviado", "ok": acuse is defined, "f": acuse.creado_en if acuse else none,
+   "d": "Aviso automático (simulado)" if acuse is defined else "Aún no se ha enviado el aviso"},
+  {"t": "Clasificado por la IA", "ok": c.clasificado_por == "ia", "f": none,
+   "d": (clasif | join(" · ") if clasif else "Leído por la IA") if c.clasificado_por == "ia" else "La IA aún no ha leído el mensaje"},
+  {"t": "Respondido", "ok": enviada is defined, "f": enviada.creado_en if enviada else none,
+   "d": "Confirmado por una persona (simulado)" if enviada is defined else "Falta que una persona confirme el envío"}] %}
 {% set siguiente = pasos | rejectattr("ok") | first %}
 <nav class="revela mt-6 rounded-2xl bg-white px-5 py-5 shadow-sm ring-1 ring-slate-200" aria-label="Recorrido del contacto">
-  <ol class="grid gap-4 sm:grid-cols-5 sm:gap-0">
+  <ol class="grid gap-4 sm:grid-cols-4 sm:gap-0">
     {% for p in pasos %}
     <li class="relative flex items-center gap-3 sm:flex-col sm:gap-2 sm:text-center">
       {% if not loop.last %}
@@ -87,14 +91,20 @@
         <span class="block text-sm font-bold {{ 'text-slate-900' if p.ok else 'text-slate-400' }}">{{ p.t }}</span>
         <span class="block text-xs text-slate-500">
           {% if p.ok and p.f %}<time data-desde="{{ p.f.isoformat() }}Z">{{ p.f.strftime("%d/%m %H:%M") }}</time>
-          {% elif p.ok %}Hecho
-          {% elif p is sameas siguiente %}Siguiente paso
-          {% else %}Pendiente{% endif %}
+          {% elif p is sameas siguiente %}<span class="font-semibold text-sol-700">Siguiente paso</span>
+          {% elif not p.ok %}Pendiente{% endif %}
         </span>
+        <span class="mt-0.5 block text-xs {{ 'text-slate-600' if p.ok else 'text-slate-400' }}">{{ p.d }}</span>
       </span>
     </li>
     {% endfor %}
   </ol>
+  {% if traspaso %}
+  <p class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+    <span class="rounded-full bg-sol-100 px-2.5 py-1 font-bold text-sol-700">↔ Traspasado</span>
+    {{ traspaso.texto.splitlines()[0] }} · <time data-desde="{{ traspaso.creado_en.isoformat() }}Z">{{ traspaso.creado_en.strftime("%d/%m %H:%M") }}</time>
+  </p>
+  {% endif %}
 </nav>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-3">

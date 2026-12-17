@@ -78,7 +78,8 @@ def test_el_recorrido_de_la_ficha_solo_enciende_lo_que_ha_pasado():
     assert 'aria-label="Recorrido del contacto"' in ficha
     assert ficha.count("llena-linea block") <= 1  # como mucho la línea Llegó → Acuse
     assert "Siguiente paso" in ficha or "Hecho" in ficha
-    assert "Traspasado" in ficha and "Pendiente" in ficha
+    assert "Respondido" in ficha and "Pendiente" in ficha
+    assert "↔ Traspasado" not in ficha  # el traspaso es opcional: solo sale si ha ocurrido
 
 
 def test_el_campo_de_paneles_se_enciende_segun_los_contactos_calientes():
