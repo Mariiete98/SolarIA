@@ -7,3 +7,4 @@ sqlalchemy
 python-multipart
 python-dotenv
 google-genai
+psycopg[binary]
