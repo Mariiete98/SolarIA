@@ -98,3 +98,28 @@ def test_la_portada_tiene_la_casa_3d_con_los_datos_reales_y_el_seguidor_solar():
     assert "caja.remove()" in inicio
     # Los paneles del campo se inclinan con la variable --incl calculada por la hora del sol
     assert "panel-inc" in inicio and '"--incl"' in inicio
+
+
+def test_el_cielo_avanza_con_el_scroll():
+    inicio = cliente.get("/").text
+    # La hora real al abrir; al hacer scroll avanza hasta el atardecer (sin etiqueta de hora)
+    assert 'addEventListener("scroll"' in inicio and 'id="hora-cielo"' not in inicio
+    assert "solaria:hora" in inicio  # la casa 3D escucha el mismo reloj
+
+
+def test_la_portada_nunca_es_de_noche():
+    inicio = cliente.get("/").text
+    # Pedido de diseño: sin luna, sin estrellas y sin noche aunque en el ordenador sea de noche
+    assert 'id="luna"' not in inicio and "--estrellas" not in inicio and 'class="titila' not in inicio
+    assert "#0b1026" not in inicio and "#1e1b4b" not in inicio  # colores del cielo de noche
+    assert "0x9db4ff" not in inicio  # luz de luna de la casa 3D
+
+
+def test_la_mini_oficina_no_repite_el_estado_y_sigue_el_orden_de_trabajo():
+    html = cliente.get("/").text
+    # Sin ejecuciones no se puede decir que ha fallado ni que ha ido bien: solo "aún no ha trabajado"
+    assert "Falló su última tarea" not in html and "Última tarea ·" not in html
+    # Orden real del flujo: clasificar, redactar y (si se reasigna) traspasar
+    assert html.index("Clasificador") < html.index("Redactor") < html.index("Traspaso")
+    # Ya no hay leyenda de estados repetida ni los escritorios dibujados
+    assert "Última ejecución correcta" not in html.replace("Su última ejecución fue correcta", "")

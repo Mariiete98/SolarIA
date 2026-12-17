@@ -1,15 +1,10 @@
 <!-- Escena de la portada. Capas (de atrás hacia delante):
      1) el cielo, que es el fondo de la sección (colores según la hora real; ver el script de inicio.html)
-     2) estrellas, sol/luna con rayos, nubes y motas de luz: elementos HTML colocados con porcentajes,
+     2) sol con rayos, nubes y motas de luz: elementos HTML colocados con porcentajes,
         así se ven bien en cualquier tamaño de pantalla
      3) colinas y campo de paneles (SVG anclado abajo) y un destello que los cruza -->
 
-<!-- Estrellas: solo se ven de noche -->
-<div class="absolute inset-0" style="opacity: var(--estrellas, 0)" aria-hidden="true">
-  {% for i in range(1, 40) %}<span class="titila absolute rounded-full bg-white" style="left: {{ (i * 37) % 100 }}%; top: {{ (i * 53) % 58 }}%; width: {{ 1 + (i % 3) }}px; height: {{ 1 + (i % 3) }}px; animation-delay: -{{ i % 7 }}s"></span>{% endfor %}
-</div>
-
-<!-- Sol o luna: el script los coloca (left y top en %). "sale" los hace subir al abrir la página -->
+<!-- Sol: el script lo coloca (left y top en %). "sale" los hace subir al abrir la página -->
 <div class="par par1 pointer-events-none absolute inset-0" aria-hidden="true">
   <div id="astro" class="absolute" style="left: 60%; top: 24%">
     <div class="sale">
@@ -17,9 +12,6 @@
         <!-- Rayos de luz que giran despacio, difuminados hacia fuera -->
         <div class="rayos-luz absolute" style="left: -380px; top: -380px; width: 760px; height: 760px"></div>
         <div class="absolute rounded-full" style="left: -42px; top: -42px; width: 84px; height: 84px; background: radial-gradient(circle at 35% 35%, #fef08a, #fbbf24 60%, #f59e0b); box-shadow: 0 0 50px 18px rgba(253,224,71,.55), 0 0 160px 60px rgba(251,191,36,.28)"></div>
-      </div>
-      <div id="luna" style="display: none">
-        <div class="absolute rounded-full" style="left: -30px; top: -30px; width: 60px; height: 60px; background: #e2e8f0; box-shadow: inset -16px -6px 0 0 var(--cielo1, #0b1026), 0 0 40px 10px rgba(226,232,240,.25)"></div>
       </div>
     </div>
   </div>
