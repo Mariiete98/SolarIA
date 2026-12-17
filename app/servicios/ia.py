@@ -1,7 +1,7 @@
 """Piezas comunes de los agentes de IA: la llamada a Gemini, la validación y el registro.
 
 Es el ÚNICO fichero que habla con Gemini (regla 11). Cada agente está en su propio fichero
-(clasificador.py, redactor.py, traspaso.py) y llama a Gemini a través de `_ejecutar`.
+(clasificador.py, redactor.py, traspaso.py) y llama a Gemini a través de `ejecutar`.
 La IA no decide prioridades: la puntuación la calculan reglas de código.
 Cada llamada, también las que fallan, se apunta en la tabla ejecuciones_ia (regla 7).
 """
@@ -42,14 +42,14 @@ def _llamar_gemini(rol: str, texto: str, esquema: type[BaseModel]) -> str:
     return respuesta.text
 
 
-def _ejecutar(sesion: Session, contacto: Contacto, agente: str, rol: str, entrada: str,
-              esquema: type[BaseModel], comprobar=None) -> BaseModel | None:
+def ejecutar(sesion: Session, contacto: Contacto, agente: str, rol: str, entrada: str,
+             esquema: type[BaseModel], comprobar=None) -> BaseModel | None:
     """Llama a Gemini, valida la respuesta y apunta cada intento en ejecuciones_ia.
 
     `comprobar` (opcional) recibe el resultado y devuelve un texto de error si hay que
     rechazarlo. Devuelve el resultado validado, o None si falló. Solo se reintenta si el
     JSON no es válido; un error de conexión, de clave o un rechazo no se arreglan reintentando.
-    No hace commit: lo hace quien orquesta el flujo.
+    No hace commit: lo hace quien orquesta el flujo. Los agentes llaman a esta función.
     """
     for _ in range(INTENTOS):
         inicio = time.perf_counter()

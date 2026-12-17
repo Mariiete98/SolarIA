@@ -37,7 +37,7 @@ def clasificar(sesion: Session, contacto: Contacto) -> bool:
 
     Devuelve True si salió bien. Si falla, el contacto se queda como estaba.
     """
-    resultado = ia._ejecutar(sesion, contacto, "clasificador", ROL_CLASIFICADOR,
+    resultado = ia.ejecutar(sesion, contacto, "clasificador", ROL_CLASIFICADOR,
                           contacto.mensaje_original, Clasificacion)
     if resultado is None:
         return False

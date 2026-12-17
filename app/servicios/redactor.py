@@ -44,7 +44,7 @@ def redactar(sesion: Session, contacto: Contacto, plantilla: str) -> bool:
             return "Borrador rechazado: euros o fechas que no están en los datos"
         return None
 
-    resultado = ia._ejecutar(sesion, contacto, "redactor", ROL_REDACTOR,
+    resultado = ia.ejecutar(sesion, contacto, "redactor", ROL_REDACTOR,
                           _entrada_redactor(contacto, plantilla), Borrador, comprobar)
     if resultado is None:
         return False
