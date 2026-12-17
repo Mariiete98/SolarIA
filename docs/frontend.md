@@ -57,7 +57,7 @@ Si el backend cambia estos datos, hay que avisar a frontend (y viceversa).
 **Inicio (`inicio.html`)**
 - `cola`: lista de contactos con `id`, `nombre`, `tipo_cliente`, `puntuacion`, `temperatura`, `motivos`, `comercial` (texto o vacío) y `sin_responder`.
 - `horas_aviso`: horas tras las que sale el aviso de "sin responder".
-- `agentes` *(opcional, **pendiente de enviar**)*: lista con `nombre`, `funcion`, `estado` (`ok`, `error` o `sin`) y `ultima` (fecha o vacío). Debe salir de `ejecuciones_ia`. Mientras no llegue, los tres agentes salen como "Aún no conectado".
+- `agentes`: lista con `nombre`, `funcion`, `estado` (`ok`, `error` o `sin`) y `ultima` (fecha o vacío). El servidor la lee de `ejecuciones_ia` (`ia.agentes()`), así que la mini oficina muestra el estado real. Si la lista no llega, la plantilla pinta los tres agentes como "Aún no conectado" (plan B, sin actividad inventada).
 
 **Nuevo contacto:** `datos` (lo ya escrito) y `errores` (lista de textos).
 
@@ -74,7 +74,7 @@ Para ver la noche, cambia la hora del ordenador a las 21:00.
 
 ## 8. Pendiente
 - Capturas de las tres pantallas.
-- Enviar la lista `agentes` desde el servidor para encender la mini oficina (backend).
+- Probar la mini oficina con ejecuciones reales de Gemini (verde si fue bien, rojo si falló) y añadir su captura.
 - Revisar la portada en móvil: la escena se recorta por los lados y el sol puede quedar fuera según la hora.
 - Pruebas de accesibilidad con lector de pantalla.
 
