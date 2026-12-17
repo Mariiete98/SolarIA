@@ -70,3 +70,20 @@ def test_toda_la_tarjeta_de_la_cola_es_pulsable():
     # El enlace del nombre se estira (after:inset-0) sobre la tarjeta, que es "relative"
     assert "after:inset-0" in html and "group relative" in html
     assert html.count('href="/contactos/1"') == 1  # sigue habiendo un único enlace por contacto
+
+
+def test_historial_no_repite_el_recuadro_si_el_texto_es_igual_al_paso_anterior(bd):
+    from app.modelos import Contacto, Interaccion
+    with bd() as sesion:
+        c = Contacto(nombre="Ana", email="ana@example.com", mensaje_original="d")
+        c.interacciones += [
+            Interaccion(tipo="acuse", texto="Texto repetido de prueba", autor="SolarIA"),
+            Interaccion(tipo="borrador_ia", texto="Texto repetido de prueba", autor="IA (redactor)"),
+            Interaccion(tipo="borrador_ia", texto="Otro texto distinto", autor="IA (redactor)"),
+        ]
+        sesion.add(c)
+        sesion.commit()
+    ficha = cliente.get("/contactos/1").text
+    assert ficha.count("Mismo texto que el paso anterior.") == 1   # solo el segundo, que es idéntico al primero
+    assert ficha.count(">Texto repetido de prueba<") == 1          # el recuadro aparece una sola vez
+    assert "Otro texto distinto" in ficha                           # lo distinto se muestra siempre
