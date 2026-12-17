@@ -95,6 +95,8 @@
         <p class="text-sm text-slate-500">
           {{ c.tipo_cliente or "Sin clasificar" }} ·
           Comercial: <span class="font-semibold text-slate-700">{{ c.comercial or "Sin asignar" }}</span>
+          {# "Llegó hace X": solo si el servidor envía "creado_en" (fecha en UTC) en cada contacto de la cola #}
+          {% if c.creado_en %}· Llegó <time data-desde="{{ c.creado_en.isoformat() if c.creado_en.isoformat is defined else c.creado_en }}Z">{{ c.creado_en }}</time>{% endif %}
         </p>
         {% if c.sin_responder %}
         <!-- Aviso calculado en el servidor (más de horas_aviso sin respuesta) -->
