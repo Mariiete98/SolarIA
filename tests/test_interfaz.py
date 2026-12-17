@@ -88,3 +88,13 @@ def test_el_campo_de_paneles_se_enciende_segun_los_contactos_calientes():
     # Sin ningún contacto caliente no puede haber paneles encendidos
     if "Campo encendido: 0 de" in inicio:
         assert 'class="panel-on"' not in inicio
+
+
+def test_la_portada_tiene_la_casa_3d_con_los_datos_reales_y_el_seguidor_solar():
+    inicio = cliente.get("/").text
+    # La casa recibe los contactos calientes y el total reales de la cola (no inventados)
+    assert 'id="casa3d"' in inicio and 'data-calientes="' in inicio and 'data-total="' in inicio
+    # Si Three.js no carga (sin internet), la portada sigue funcionando: el script captura el error
+    assert "caja.remove()" in inicio
+    # Los paneles del campo se inclinan con la variable --incl calculada por la hora del sol
+    assert "panel-inc" in inicio and '"--incl"' in inicio
