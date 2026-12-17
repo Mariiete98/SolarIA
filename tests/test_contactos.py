@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.modelos import Contacto
+from app.modelos import Comercial, Contacto, Interaccion
 from app.servicios import ia
 from app.servicios.contactos import borrador, cola, plantilla_de, sin_responder
 from seed.cargar import cargar
@@ -131,6 +131,8 @@ def gemini_que_funciona(monkeypatch, texto_borrador="Hola Ana, te llamamos esta 
             return json.dumps({"tipo_cliente": "unifamiliar", "plazo": "este_mes",
                                "factura_mensual": None, "pide_visita": True,
                                "otro_presupuesto": None})
+        if esquema is ia.Resumen:
+            return json.dumps({"lineas": ["Ana quiere placas para su casa.", "Pide visita."]})
         return json.dumps({"texto": texto_borrador})
 
     monkeypatch.setattr(ia, "_llamar_gemini", falso)
@@ -172,16 +174,31 @@ def test_reintentar_ia_tras_fallo(bd, monkeypatch):
     assert "Reintentar" not in cliente.get("/contactos/1").text
 
 
-def test_reintentar_dos_veces_muestra_ultimo_borrador(bd, monkeypatch):
+def test_reintentar_tras_fallo_del_redactor_muestra_su_borrador(bd, monkeypatch):
     gemini_que_funciona(monkeypatch, "Primer borrador.")
-    cliente.post("/contactos", data=DATOS)
-    gemini_que_funciona(monkeypatch, "Segundo borrador.")
+    funciona = ia._llamar_gemini
+
+    def redactor_caido(rol, texto, esquema):
+        if esquema is ia.Borrador:
+            raise RuntimeError("Gemini caído")
+        return funciona(rol, texto, esquema)
+
+    monkeypatch.setattr(ia, "_llamar_gemini", redactor_caido)
+    cliente.post("/contactos", data=DATOS)  # clasifica bien, el redactor falla
+    monkeypatch.setattr(ia, "_llamar_gemini", funciona)
     cliente.post("/contactos/1/reintentar_ia")
 
-    texto = cliente.get("/contactos/1").text
-    assert "Segundo borrador." in texto and "Primer borrador." in texto  # el primero queda en el historial
     with bd() as sesion:
-        assert borrador(sesion, sesion.get(Contacto, 1)) == "Segundo borrador."
+        assert borrador(sesion, sesion.get(Contacto, 1)) == "Primer borrador."
+
+
+def test_reintentar_sin_fallos_no_llama_a_gemini(bd, monkeypatch):
+    gemini_que_funciona(monkeypatch)
+    cliente.post("/contactos", data=DATOS)
+    monkeypatch.setattr(ia, "_llamar_gemini", ia_falla)  # si se llamara, quedaría un fallo
+
+    cliente.post("/contactos/1/reintentar_ia")
+    assert "Reintentar" not in cliente.get("/contactos/1").text
 
 
 def test_reintentar_contacto_que_no_existe_da_404():
@@ -199,3 +216,149 @@ def test_sin_clave_ni_modelo_no_rompe_la_app(bd, monkeypatch):
 
     assert cliente.post("/contactos", data=DATOS, follow_redirects=False).status_code == 303
     assert "Reintentar" in cliente.get("/contactos/1").text
+
+
+# --- Traspaso: reasignar a otro comercial con resumen ---
+
+def contacto_con_comercial(bd):
+    """Carga el seed y devuelve (id del contacto 1, id de su comercial, id de otro comercial)."""
+    with bd() as sesion:
+        cargar(sesion)
+        contacto = sesion.get(Contacto, 1)
+        otro = sesion.query(Comercial).filter(Comercial.id != contacto.comercial_id).first()
+        return contacto.id, contacto.comercial_id, otro.id
+
+
+def traspasos(sesion, contacto_id):
+    return [i for i in sesion.get(Contacto, contacto_id).interacciones if i.tipo == "traspaso"]
+
+
+def test_reasignar_guarda_traspaso_con_resumen_de_la_ia(bd, monkeypatch):
+    gemini_que_funciona(monkeypatch)
+    contacto_id, _, otro_id = contacto_con_comercial(bd)
+
+    respuesta = cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": otro_id},
+                             follow_redirects=False)
+    assert respuesta.status_code == 303
+    with bd() as sesion:
+        assert sesion.get(Contacto, contacto_id).comercial_id == otro_id
+        [traspaso] = traspasos(sesion, contacto_id)
+        assert traspaso.texto.startswith("De Lucía Vera a ")
+        assert "Ana quiere placas para su casa." in traspaso.texto
+
+
+def test_reasignar_sin_gemini_reasigna_igual_con_resumen_fijo(bd):
+    contacto_id, _, otro_id = contacto_con_comercial(bd)  # Gemini falla (fixture sin_gemini)
+
+    cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": otro_id})
+    with bd() as sesion:
+        assert sesion.get(Contacto, contacto_id).comercial_id == otro_id
+        [traspaso] = traspasos(sesion, contacto_id)
+        assert "Resumen automático no disponible" in traspaso.texto
+    assert "Reintentar" in cliente.get(f"/contactos/{contacto_id}").text
+
+
+def test_reasignar_al_mismo_comercial_no_duplica(bd):
+    contacto_id, actual_id, _ = contacto_con_comercial(bd)
+
+    cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": actual_id})
+    with bd() as sesion:
+        assert traspasos(sesion, contacto_id) == []
+
+
+def test_reasignar_a_comercial_que_no_existe_da_400(bd):
+    contacto_id, _, _ = contacto_con_comercial(bd)
+    assert cliente.post(f"/contactos/{contacto_id}/reasignar",
+                        data={"comercial_id": 999}).status_code == 400
+
+
+def test_ficha_ofrece_reasignar_a_los_demas_comerciales(bd):
+    contacto_id, _, _ = contacto_con_comercial(bd)
+    ficha = cliente.get(f"/contactos/{contacto_id}").text
+    assert "Confirmar reasignación" in ficha
+    assert '<option value="2">Iván Soto</option>' in ficha
+    assert '<option value="1">' not in ficha  # su comercial actual no sale en la lista
+
+
+def test_reintentar_solo_repite_lo_que_fallo(bd, monkeypatch):
+    gemini_que_funciona(monkeypatch)
+    cliente.post("/contactos", data=DATOS)  # clasificar y redactar van bien
+    with bd() as sesion:
+        cargar(sesion)
+    monkeypatch.setattr(ia, "_llamar_gemini", ia_falla)
+    cliente.post("/contactos/1/reasignar", data={"comercial_id": 2})  # el resumen falla
+
+    llamadas = []
+    gemini_que_funciona(monkeypatch)
+    funciona = ia._llamar_gemini
+    monkeypatch.setattr(ia, "_llamar_gemini",
+                        lambda rol, texto, esquema: llamadas.append(esquema) or funciona(rol, texto, esquema))
+    cliente.post("/contactos/1/reintentar_ia")
+
+    assert llamadas == [ia.Resumen]  # no vuelve a clasificar ni a redactar
+    with bd() as sesion:
+        [traspaso] = traspasos(sesion, 1)  # se corrige el resumen, no se crea otro traspaso
+        assert "Ana quiere placas para su casa." in traspaso.texto
+        assert "Resumen automático no disponible" not in traspaso.texto
+
+
+def ia_falla(rol, texto, esquema):
+    raise RuntimeError("Gemini caído")
+
+
+def test_reasignar_con_comercial_id_raro_da_400_no_500(bd):
+    contacto_id, _, _ = contacto_con_comercial(bd)
+    for raro in ["²", "99999999999999999999", "abc", ""]:
+        respuesta = cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": raro})
+        assert respuesta.status_code == 400, raro
+
+
+def test_reintentar_traspaso_solo_resume_lo_anterior_al_traspaso(bd, monkeypatch):
+    contacto_id, _, otro_id = contacto_con_comercial(bd)
+    cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": otro_id})  # falla
+    with bd() as sesion:  # después del traspaso, el nuevo comercial llama
+        contacto = sesion.get(Contacto, contacto_id)
+        contacto.interacciones.append(
+            Interaccion(tipo="llamada", texto="Llamada del nuevo comercial", autor="Iván Soto"))
+        sesion.commit()
+
+    entradas = []
+    gemini_que_funciona(monkeypatch)
+    funciona = ia._llamar_gemini
+    monkeypatch.setattr(ia, "_llamar_gemini",
+                        lambda rol, texto, esquema: entradas.append(texto) or funciona(rol, texto, esquema))
+    cliente.post(f"/contactos/{contacto_id}/reintentar_ia")
+
+    [entrada] = entradas
+    assert "Llamada del nuevo comercial" not in entrada
+    assert "Resumen automático no disponible" not in entrada  # tampoco su propio resumen de repuesto
+
+
+def test_reintentar_traspaso_que_vuelve_a_fallar_no_duplica(bd):
+    contacto_id, _, otro_id = contacto_con_comercial(bd)
+    cliente.post(f"/contactos/{contacto_id}/reasignar", data={"comercial_id": otro_id})
+    cliente.post(f"/contactos/{contacto_id}/reintentar_ia")  # Gemini sigue fallando
+
+    with bd() as sesion:
+        [traspaso] = traspasos(sesion, contacto_id)
+        assert "Resumen automático no disponible" in traspaso.texto
+    assert "Reintentar" in cliente.get(f"/contactos/{contacto_id}").text
+
+
+def test_aviso_de_la_ficha_no_dice_que_el_borrador_es_la_plantilla_si_solo_falla_traspaso(bd, monkeypatch):
+    gemini_que_funciona(monkeypatch, "Borrador de la IA.")
+    cliente.post("/contactos", data=DATOS)
+    with bd() as sesion:
+        cargar(sesion)
+    monkeypatch.setattr(ia, "_llamar_gemini", ia_falla)
+    cliente.post("/contactos/1/reasignar", data={"comercial_id": 2})
+
+    ficha = cliente.get("/contactos/1").text
+    assert "Reintentar" in ficha
+    assert "el borrador usa la plantilla fija" not in ficha
+
+
+def test_historial_respeta_los_saltos_de_linea(bd):
+    cliente.post("/contactos", data=DATOS)
+    # whitespace-pre-line: el navegador muestra cada línea del resumen de traspaso por separado
+    assert '<p class="mt-0.5 whitespace-pre-line">' in cliente.get("/contactos/1").text
