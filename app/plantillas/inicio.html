@@ -132,16 +132,15 @@
 {% block scripts %}
 <script>
   // Cielo vivo, SIEMPRE DE DÍA (sin noche, luna ni estrellas, aunque en tu ordenador sea de noche).
-  // Al abrir la página el sol está donde toca por la hora real (si es de noche, a mediodía).
+  // Al abrir la página el cielo está a media tarde (14:00), sea la hora que sea en tu ordenador.
   // Al bajar con el scroll el reloj avanza hasta el atardecer (sol bajo y cielo naranja), así se
   // enseña el cambio sin esperar.
   // Cada vez que cambia la hora se avisa a la casa 3D con el evento "solaria:hora".
   (() => {
     const esc = document.getElementById("escena");
     if (!esc) return;
-    const ahora = new Date(), real = ahora.getHours() + ahora.getMinutes() / 60;
-    const inicio = real >= 7 && real <= 15 ? real : 12,  // si no es de día, se empieza a mediodía
-      FIN = 19.2;   // 19:12 = atardecer
+    // Siempre se empieza a media tarde (14:00) y se llega al atardecer (19:12): así el cambio se ve pronto
+    const inicio = 14, FIN = 19.2;
 
     // Colores del cielo por hora (arriba y abajo). Entre una hora y otra se mezclan poco a poco.
     const CLAVES = [
@@ -177,7 +176,7 @@
     }
     pintar(inicio);
 
-    // El scroll hace avanzar el reloj hasta el atardecer a lo largo de ~80 % de la portada.
+    // El scroll hace avanzar el reloj hasta el atardecer a lo largo de la mitad de la portada.
     // El cielo no salta: se desliza hacia la hora que toca (cada fotograma recorre una parte de lo que falta).
     const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let objetivo = 0, actual = 0, animando = false;   // avance entre 0 y 1
@@ -188,7 +187,7 @@
       if (actual !== objetivo) requestAnimationFrame(paso); else animando = false;
     }
     addEventListener("scroll", () => {
-      objetivo = Math.min(Math.max(scrollY / (esc.offsetHeight * 0.8), 0), 1);
+      objetivo = Math.min(Math.max(scrollY / (esc.offsetHeight * 0.5), 0), 1);
       if (!animando) { animando = true; requestAnimationFrame(paso); }
     }, { passive: true });
 
