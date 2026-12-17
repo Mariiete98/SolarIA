@@ -75,10 +75,15 @@
     .titila { animation: titila 3s ease-in-out infinite; }
     .resp { animation: resp 4s ease-in-out infinite; }
     /* Parallax: cada capa se desplaza un poco distinto al mover el ratón (--mx y --my van de -1 a 1) */
-    .par { transition: transform .25s ease-out; }
-    .par1 { transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -3px)); }
-    .par2 { transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -5px)); }
-    .par3 { transform: translate(calc(var(--mx, 0) * -26px), calc(var(--my, 0) * -8px)); }
+    /* Parallax de la portada: con el ratón (--mx, --my) y con el scroll (--sy = píxeles bajados).
+       Cada capa tiene su velocidad de scroll (--k): lo lejano (sol, nubes) baja más con la página y lo cercano menos. */
+    .par { transition: transform .25s ease-out; will-change: transform; }
+    .par1 { --k: .55; transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -3px + var(--sy, 0) * var(--k) * 1px)); }
+    .par2 { --k: .35; transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -5px + var(--sy, 0) * var(--k) * 1px)); }
+    .par3 { --k: .06; transform: translate(calc(var(--mx, 0) * -26px), calc(var(--my, 0) * -8px + var(--sy, 0) * var(--k) * 1px)); }
+    /* Atardecer (--p va de 0 a 1 con el scroll): el sol crece y se enrojece, las nubes se tiñen de naranja */
+    #escena #sol { transform: scale(calc(1 + var(--p, 0) * .9)); filter: hue-rotate(calc(var(--p, 0) * -14deg)) saturate(calc(1 + var(--p, 0) * .5)); }
+    #escena .nubes { filter: sepia(calc(var(--p, 0) * .85)) saturate(calc(1 + var(--p, 0) * 1.6)) brightness(calc(1 + var(--p, 0) * .1)); }
     /* Recorrido de la ficha: la línea se llena y el paso siguiente respira */
     @keyframes llena-linea { from { width: 0; } to { width: 100%; } }
     @keyframes aparece { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
