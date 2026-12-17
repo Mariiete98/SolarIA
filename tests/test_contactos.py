@@ -437,3 +437,12 @@ def test_ficha_preselecciona_al_sugerido_y_explica_por_que(bd):
     ficha = cliente.get("/contactos/3").text  # Jorge Pardo, sin asignar
     assert '<option value="3" selected>Nora Gil</option>' in ficha
     assert "Sugerido: Nora Gil" in ficha
+
+
+def test_cola_incluye_cuando_llego_cada_contacto(bd):
+    # Para que la cola muestre "Llegó hace X" (lo pidió frontend en el PR #37)
+    with bd() as sesion:
+        cargar(sesion)
+        elementos = cola(sesion, datetime(2026, 12, 17, 10, 0))
+        contactos = {c.id: c for c in sesion.query(Contacto)}
+        assert elementos and all(e["creado_en"] == contactos[e["id"]].creado_en for e in elementos)
