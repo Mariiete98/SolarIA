@@ -31,6 +31,7 @@ Están en `app/plantillas/`. Las que empiezan por `_` son piezas pequeñas que s
 | `base.html` | Esqueleto común: cabecera, aviso de simulación, pie, estilos de animación y los pocos scripts. Todas las páginas lo heredan |
 | `inicio.html`, `nuevo_contacto.html`, `ficha.html` | Las tres pantallas |
 | `_escena.html` | La escena de la portada: cielo, sol, nubes, colinas y paneles que se inclinan hacia el sol |
+| `_oficina.html` | La oficina virtual en pixel art de los agentes de IA (SVG + script que lee los datos reales) |
 | `_casa3d.html` | La casa 3D de la portada (Three.js por CDN; solo en pantallas anchas) |
 | `_anillo.html` | El anillo de puntuación de cada contacto |
 | `_ilustracion.html` | Ilustración pequeña del sol y los paneles (formulario y cola vacía) |
@@ -40,7 +41,7 @@ Están en `app/plantillas/`. Las que empiezan por `_` son piezas pequeñas que s
 - **Temperatura con color:** caliente = rojo, templado = ámbar, frío = azul. Se ve a quién llamar sin leer. El color nunca va solo: siempre acompaña a una palabra.
 - **Anillo de puntuación:** el círculo se llena según los puntos. Los motivos que explican la puntuación van debajo, como pide la regla 1 (reglas explicables).
 - **Portada con cielo vivo:** siempre de día. Al bajar con el scroll el sol avanza hasta el atardecer; la casa 3D y los paneles lo siguen. Los paneles dorados son la proporción real de contactos calientes.
-- **Mini oficina («Tu equipo de IA»):** panel oscuro con los 3 agentes en el orden en que trabajan. El aro del avatar es su **estado real** (verde, rojo o gris) y el texto cuenta cuándo fue su última tarea, leída de `ejecuciones_ia`. Nada simulado.
+- **Mini oficina («Tu equipo de IA»):** una sola oficina cenital en pixel art con 3 salas (Recepción = Clasificador, Despacho = Redactor, Coordinación = Traspaso). Cada sala se ilumina según el estado **real** de su agente (activo si terminó una tarea hace < 45 s, correcto, error o sin actividad) y las conexiones entre salas solo se animan si dos agentes trabajaron casi a la vez. En Inicio solo hay una franja compacta (agentes, aviso si alguno falló, miniatura y el botón «Entrar en la oficina»); la oficina completa se abre en una ventana a pantalla completa. Al pulsar una sala se ve su detalle. Se refresca sola cada 8 s. El backend aún no guarda el inicio de una tarea, así que «trabajando ahora mismo» exacto no se puede saber.
 - **Todo en español**, con estados de **vacío**, **error** y **carga** (el botón se bloquea y cambia de texto al enviar).
 
 ## 5. Reglas del CLAUDE.md y cómo se cumplen

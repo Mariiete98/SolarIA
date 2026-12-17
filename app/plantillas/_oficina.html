@@ -1,0 +1,275 @@
+{# OFICINA VIRTUAL (mini oficina de los agentes de IA). Una sola oficina cenital en pixel art con 3 habitaciones.
+   Todo lo que se ve sale de datos REALES (ia.agentes: estado y fecha de la última ejecución en ejecuciones_ia):
+   - "Activo": la última tarea del agente terminó hace menos de 45 s (hoy el backend solo guarda al terminar,
+     así que "trabajando ahora mismo" exacto no se puede saber; no se inventa).
+   - "Correcto" / "Error": resultado real de su última tarea. "Sin actividad": aún no ha trabajado.
+   - Las conexiones entre habitaciones solo se animan si los dos agentes han trabajado casi a la vez.
+   - Cada 8 s la página vuelve a pedir "/" y lee los datos nuevos (sin tocar el backend).
+   Esta plantilla recibe "lista" (agentes) desde inicio.html. #}
+{% set datos = [] %}
+{% for a in lista %}{% set _ = datos.append({"nombre": a.nombre, "funcion": a.funcion, "estado": a.estado, "ultima": (a.ultima.isoformat() ~ "Z") if a.ultima else none}) %}{% endfor %}
+<style>
+  #oficina .sala .i { display: none; }
+  #oficina .sala[data-vis="sin"] .i-sin, #oficina .sala[data-vis="activo"] .i-activo,
+  #oficina .sala[data-vis="ok"] .i-ok, #oficina .sala[data-vis="error"] .i-error { display: inline; }
+  #oficina .glow { opacity: 0; pointer-events: none; transition: opacity .6s; }
+  #oficina .sala[data-vis="sin"] .glow { color: #0b1220; opacity: .3; }
+  #oficina .sala[data-vis="ok"] .glow { color: #34d399; opacity: .14; }
+  #oficina .sala[data-vis="error"] .glow { color: #f87171; opacity: .28; animation: of-alerta 1.4s ease-in-out infinite; }
+  #oficina .sala[data-vis="activo"] .glow { color: #fde68a; animation: of-pulso 1.8s ease-in-out infinite; }
+  #oficina .pan { fill: #1e293b; }
+  #oficina .sala[data-vis="ok"] .pan { fill: #22c55e; }
+  #oficina .sala[data-vis="error"] .pan { fill: #ef4444; }
+  #oficina .sala[data-vis="activo"] .pan { fill: #fbbf24; }
+  #oficina .lineas { opacity: 0; }
+  #oficina .sala[data-vis="activo"] .lineas { opacity: 1; animation: of-teclea .9s steps(2) infinite; }
+  #oficina .sala[data-vis="activo"] .cuerpo { animation: of-bota .8s steps(2) infinite; }
+  #oficina .sala[data-vis="activo"] .sobre, #oficina .sala[data-vis="activo"] .nota { animation: of-bota 1s steps(2) infinite; }
+  #oficina .sala[data-vis="activo"] .hoja { animation: of-hoja 1.2s steps(3) infinite; }
+  #oficina .sala[data-vis="activo"] .pt { animation: of-punto 1s steps(1) infinite; }
+  #oficina .pt.p2 { animation-delay: .33s !important; } #oficina .pt.p3 { animation-delay: .66s !important; }
+  #oficina .enlace .hilo { stroke: #64748b; stroke-width: 1.4; stroke-dasharray: 2 3; opacity: .45; }
+  #oficina .enlace .paquete { opacity: 0; }
+  #oficina .enlace[data-activo="1"] .hilo { stroke: #f59e0b; opacity: 1; animation: of-marcha .7s linear infinite; }
+  #oficina .enlace[data-activo="1"] .paquete { opacity: 1; animation: of-viaja 1.8s linear infinite; }
+  @keyframes of-pulso { 0%, 100% { opacity: .12; } 50% { opacity: .42; } }
+  @keyframes of-alerta { 0%, 100% { opacity: .12; } 50% { opacity: .38; } }
+  @keyframes of-teclea { 0% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes of-bota { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+  @keyframes of-hoja { 0% { transform: translateX(0); } 100% { transform: translateX(-3px); } }
+  @keyframes of-punto { 0%, 100% { opacity: .25; } 33% { opacity: 1; } }
+  @keyframes of-marcha { to { stroke-dashoffset: -10; } }
+  @keyframes of-viaja { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(var(--d)); opacity: 0; } }
+  /* --- Vida de la oficina. Fondo: respiran, miran, vapor, cursores, paseantes (decoración). Trabajo: solo con estado real --- */
+  #oficina .torso { animation: of-resp 3.4s steps(2) infinite; }
+  #oficina .sala[data-vis="ok"] .cab { animation: of-mira 9s steps(1) infinite; }
+  #oficina .sala[data-vis="ok"] .bd { animation: of-sorbo 8s steps(1) infinite; }
+  #oficina [data-sala="Redactor"] .cab { animation-delay: -3s; } #oficina [data-sala="Traspaso"] .cab { animation-delay: -6s; }
+  #oficina .sala[data-vis="activo"] .bi { animation: of-tecla-i .3s steps(1) infinite; }
+  #oficina .sala[data-vis="activo"] .bd { animation: of-tecla-d .3s steps(1) infinite; }
+  #oficina .sala[data-vis="activo"] .cab { animation: of-cabeceo .6s steps(1) infinite; }
+  #oficina .sala[data-vis="sin"] .cab { transform: translateY(1.6px); }
+  #oficina .sala[data-vis="sin"] .i-sin { animation: of-flota 3s steps(4) infinite; }
+  #oficina .sala[data-vis="error"] .cab { animation: of-susto .3s steps(1) infinite; }
+  #oficina .sala[data-vis="error"] .bi, #oficina .sala[data-vis="error"] .bd { transform: translateY(-3px); }
+  #oficina .sala[data-vis="error"] .i-error { animation: of-bota .5s steps(2) infinite; }
+  #oficina .alarma { opacity: 0; }
+  #oficina .sala[data-vis="error"] .alarma { animation: of-alarma .8s steps(1) infinite; }
+  #oficina .vapor { animation: of-vapor 2.4s steps(4) infinite; } #oficina .vapor.v2 { animation-delay: -1.2s; }
+  #oficina .cursor { animation: of-cursor 1.1s steps(1) infinite; }
+  #oficina .luz { animation: of-cursor 2s steps(1) infinite; }
+  #oficina .burbuja { animation: of-burbuja 3s steps(5) infinite; }
+  #oficina .camina { animation: of-camina 26s linear infinite; }
+  #oficina .camina.c2 { animation: of-camina-inv 34s linear infinite; animation-delay: -12s; }
+  #oficina .camina .pie.p1, #oficina .paquete .pie.p1 { animation: of-paso .4s steps(1) infinite; }
+  #oficina .camina .pie.p2, #oficina .paquete .pie.p2 { animation: of-paso .4s steps(1) infinite reverse; }
+  @keyframes of-resp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.7px); } }
+  @keyframes of-mira { 0%, 55%, 100% { transform: translateX(0); } 60%, 72% { transform: translateX(-1.2px); } 77%, 90% { transform: translateX(1.2px); } }
+  @keyframes of-sorbo { 0%, 70%, 100% { transform: translateY(0); } 78%, 92% { transform: translateY(-3px); } }
+  @keyframes of-tecla-i { 0% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+  @keyframes of-tecla-d { 0% { transform: translateY(-1.6px); } 50% { transform: translateY(0); } }
+  @keyframes of-cabeceo { 0% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+  @keyframes of-susto { 0% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+  @keyframes of-flota { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-5px); opacity: .2; } }
+  @keyframes of-alarma { 0% { opacity: 1; } 50% { opacity: .15; } }
+  @keyframes of-vapor { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-4px); opacity: 0; } }
+  @keyframes of-cursor { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes of-burbuja { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-4px); opacity: 0; } }
+  @keyframes of-camina { 0% { transform: translateX(10px); } 100% { transform: translateX(284px); } }
+  @keyframes of-camina-inv { 0% { transform: translateX(284px) scaleX(-1); } 100% { transform: translateX(10px) scaleX(-1); } }
+  @keyframes of-paso { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+  #of-dialogo[open] { animation: of-entra .35s ease-out; }
+  #of-dialogo::backdrop { animation: of-fondo .35s ease-out; }
+  @keyframes of-entra { from { opacity: 0; transform: translateY(28px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes of-fondo { from { opacity: 0; } to { opacity: 1; } }
+  #oficina .sala-btn[aria-pressed="true"] { outline: 2px solid #fbbf24; outline-offset: -2px; }
+</style>
+
+<section id="oficina" class="revela relative mt-14 scroll-mt-20 overflow-hidden rounded-3xl p-5 text-white shadow-xl ring-1 ring-white/10 md:p-7" aria-labelledby="oficina-titulo"
+         style="background-image: radial-gradient(circle at 8% 0%, rgba(251,191,36,.22), transparent 40%), radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(135deg, #0f172a, #1e293b); background-size: auto, 22px 22px, auto;">
+  <!-- FRANJA COMPACTA (lo que se ve en Inicio): los 3 agentes con su estado real, aviso si alguno falló y el botón para entrar -->
+  <div class="grid items-center gap-6 md:grid-cols-[1fr_minmax(0,38%)]">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-sol-400">Mini oficina</p>
+      <h2 id="oficina-titulo" class="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">Tu equipo de IA</h2>
+      <p class="mt-1 max-w-xl text-sm text-slate-300">Tres agentes preparan el trabajo. Ninguno decide por ti: tú confirmas cada envío y cada traspaso.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% for a in lista %}
+        <button type="button" data-abrir="{{ a.nombre }}" class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/20 transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sol-400">
+          <span data-punto class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>{{ a.nombre }}
+          <span data-estado-txt="{{ a.nombre }}" class="hidden text-xs font-medium text-slate-300 sm:inline">{% if a.ultima %}{{ "Falló su última tarea" if a.estado == "error" else "Última tarea" }}{% elif a.estado == "pendiente" %}Sin datos{% else %}Aún no ha trabajado{% endif %}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <p id="of-aviso" class="mt-3 hidden rounded-lg bg-red-500/15 px-3 py-2 text-sm font-semibold text-red-200 ring-1 ring-red-400/40" role="status"></p>
+      <button type="button" data-abrir="" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-sol-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-sol-500/30 transition hover:bg-sol-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sol-300 focus-visible:ring-offset-2 focus-visible:ring-offset-noche-900">
+        Entrar en la oficina
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <!-- Miniatura viva de la oficina (el script copia aquí el dibujo; refleja los mismos estados reales) -->
+    <button type="button" data-abrir="" aria-label="Abrir la oficina de los agentes de IA" class="group relative hidden overflow-hidden rounded-2xl ring-1 ring-white/20 transition hover:scale-[1.02] hover:ring-sol-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sol-400 md:block" style="aspect-ratio: 300 / 170; background: #1f2937">
+      <span data-miniatura class="pointer-events-none absolute inset-0 block"></span>
+      <span class="absolute bottom-2 right-2 rounded-full bg-noche-900/90 px-2.5 py-1 text-xs font-bold text-white transition group-hover:bg-sol-500">Abrir ↗</span>
+    </button>
+  </div>
+
+  <!-- OFICINA COMPLETA: ventana a pantalla completa (se abre con el botón; se cierra con la X, Esc o pulsando fuera) -->
+  <dialog id="of-dialogo" aria-labelledby="of-dialogo-titulo" class="m-auto max-h-[94vh] w-[96vw] max-w-6xl overflow-auto rounded-3xl p-0 text-white shadow-2xl ring-1 ring-white/15 backdrop:bg-slate-950/80 backdrop:backdrop-blur-sm"
+          style="background-image: radial-gradient(circle at 8% 0%, rgba(251,191,36,.22), transparent 40%), radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(135deg, #0f172a, #1e293b); background-size: auto, 22px 22px, auto;">
+    <div class="p-5 md:p-8">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-sol-400">Mini oficina</p>
+          <h2 id="of-dialogo-titulo" class="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">Oficina de los agentes de IA</h2>
+          <p class="mt-1 flex items-center gap-2 text-xs text-slate-300"><span class="h-2 w-2 rounded-full bg-emerald-400"></span><span id="of-directo">Datos reales de las ejecuciones</span></p>
+        </div>
+        <button type="button" data-cerrar class="shrink-0 rounded-full bg-white/10 p-2 ring-1 ring-white/20 transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sol-400" aria-label="Cerrar la oficina">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="relative mt-5 w-full overflow-hidden rounded-2xl ring-1 ring-white/15" style="aspect-ratio: 300 / 170; background: #1f2937">
+        <svg data-plano viewBox="0 0 300 170" class="absolute inset-0 h-full w-full" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="6" width="292" height="160" fill="#1f2937"/><rect x="4" y="6" width="292" height="2" fill="#374151"/><rect x="8" y="10" width="90" height="86" fill="#d9b98c"/><rect x="8" y="10" width="90" height="1" fill="#cfae7e"/><rect x="8" y="16" width="90" height="1" fill="#cfae7e"/><rect x="8" y="22" width="90" height="1" fill="#cfae7e"/><rect x="8" y="28" width="90" height="1" fill="#cfae7e"/><rect x="8" y="34" width="90" height="1" fill="#cfae7e"/><rect x="8" y="40" width="90" height="1" fill="#cfae7e"/><rect x="8" y="46" width="90" height="1" fill="#cfae7e"/><rect x="8" y="52" width="90" height="1" fill="#cfae7e"/><rect x="8" y="58" width="90" height="1" fill="#cfae7e"/><rect x="8" y="64" width="90" height="1" fill="#cfae7e"/><rect x="8" y="70" width="90" height="1" fill="#cfae7e"/><rect x="8" y="76" width="90" height="1" fill="#cfae7e"/><rect x="8" y="82" width="90" height="1" fill="#cfae7e"/><rect x="8" y="88" width="90" height="1" fill="#cfae7e"/><rect x="8" y="94" width="90" height="1" fill="#cfae7e"/><rect x="105" y="10" width="90" height="86" fill="#c98f57"/><rect x="105" y="10" width="90" height="1" fill="#b97f48"/><rect x="105" y="16" width="90" height="1" fill="#b97f48"/><rect x="105" y="22" width="90" height="1" fill="#b97f48"/><rect x="105" y="28" width="90" height="1" fill="#b97f48"/><rect x="105" y="34" width="90" height="1" fill="#b97f48"/><rect x="105" y="40" width="90" height="1" fill="#b97f48"/><rect x="105" y="46" width="90" height="1" fill="#b97f48"/><rect x="105" y="52" width="90" height="1" fill="#b97f48"/><rect x="105" y="58" width="90" height="1" fill="#b97f48"/><rect x="105" y="64" width="90" height="1" fill="#b97f48"/><rect x="105" y="70" width="90" height="1" fill="#b97f48"/><rect x="105" y="76" width="90" height="1" fill="#b97f48"/><rect x="105" y="82" width="90" height="1" fill="#b97f48"/><rect x="105" y="88" width="90" height="1" fill="#b97f48"/><rect x="105" y="94" width="90" height="1" fill="#b97f48"/><rect x="202" y="10" width="90" height="86" fill="#e6d5b3"/><rect x="202" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="202" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="202" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="202" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="202" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="202" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="202" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="208" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="214" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="214" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="214" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="214" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="214" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="214" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="214" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="220" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="226" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="226" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="226" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="226" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="226" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="226" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="226" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="232" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="238" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="238" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="238" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="238" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="238" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="238" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="238" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="244" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="250" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="250" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="250" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="250" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="250" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="250" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="250" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="256" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="262" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="262" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="262" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="262" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="262" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="262" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="262" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="268" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="274" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="274" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="274" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="274" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="274" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="274" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="274" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="10" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="22" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="34" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="46" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="58" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="70" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="82" width="6" height="6" fill="#dcc9a2"/><rect x="280" y="94" width="6" height="2" fill="#dcc9a2"/><rect x="286" y="16" width="6" height="6" fill="#dcc9a2"/><rect x="286" y="28" width="6" height="6" fill="#dcc9a2"/><rect x="286" y="40" width="6" height="6" fill="#dcc9a2"/><rect x="286" y="52" width="6" height="6" fill="#dcc9a2"/><rect x="286" y="64" width="6" height="6" fill="#dcc9a2"/><rect x="286" y="76" width="6" height="6" fill="#dcc9a2"/><rect x="286" y="88" width="6" height="6" fill="#dcc9a2"/><rect x="8" y="100" width="284" height="26" fill="#d3dbe6"/><rect x="8" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="8" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="16" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="16" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="24" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="24" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="32" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="32" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="40" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="40" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="48" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="48" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="56" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="56" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="64" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="64" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="72" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="72" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="80" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="80" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="88" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="88" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="96" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="96" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="104" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="104" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="112" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="112" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="120" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="120" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="128" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="128" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="136" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="136" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="144" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="144" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="152" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="152" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="160" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="160" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="168" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="168" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="176" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="176" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="184" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="184" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="192" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="192" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="200" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="200" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="208" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="208" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="216" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="216" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="224" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="224" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="232" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="232" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="240" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="240" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="248" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="248" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="256" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="256" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="264" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="264" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="272" y="100" width="8" height="8" fill="#c1ccdb"/><rect x="272" y="116" width="8" height="8" fill="#c1ccdb"/><rect x="280" y="108" width="8" height="8" fill="#c1ccdb"/><rect x="280" y="124" width="8" height="2" fill="#c1ccdb"/><rect x="288" y="100" width="4" height="8" fill="#c1ccdb"/><rect x="288" y="116" width="4" height="8" fill="#c1ccdb"/><rect x="8" y="130" width="284" height="32" fill="#e2cfae"/><rect x="8" y="130" width="284" height="1" fill="#d8c39f"/><rect x="8" y="136" width="284" height="1" fill="#d8c39f"/><rect x="8" y="142" width="284" height="1" fill="#d8c39f"/><rect x="8" y="148" width="284" height="1" fill="#d8c39f"/><rect x="8" y="154" width="284" height="1" fill="#d8c39f"/><rect x="8" y="160" width="284" height="1" fill="#d8c39f"/><rect x="98" y="46" width="7" height="20" fill="#c98f57"/><rect x="195" y="46" width="7" height="20" fill="#c98f57"/><rect x="44" y="96" width="16" height="4" fill="#d3dbe6"/><rect x="140" y="96" width="16" height="4" fill="#d3dbe6"/><rect x="238" y="96" width="16" height="4" fill="#d3dbe6"/><rect x="136" y="126" width="28" height="4" fill="#d3dbe6"/><rect x="46" y="90" width="12" height="5" fill="#374151"/><rect x="142" y="90" width="12" height="5" fill="#374151"/><rect x="240" y="90" width="12" height="5" fill="#374151"/><g data-enlace="1" class="enlace" style="--d: 70px"><line x1="62" y1="58" x2="140" y2="58" class="hilo"/><g transform="translate(62 52)"><g class="paquete"><rect x="1" y="0" width="4" height="4" fill="#f2c9a0"/><rect x="1" y="0" width="4" height="2" fill="#1f2937"/><rect x="0" y="4" width="6" height="5" fill="#ef4444"/><rect x="5" y="5" width="4" height="3" fill="#f8fafc"/><rect x="5" y="5" width="4" height="1" fill="#94a3b8"/><rect x="1" y="9" width="2" height="2" fill="#111827" class="pie p1"/><rect x="3" y="9" width="2" height="2" fill="#111827" class="pie p2"/></g></g></g><g data-enlace="2" class="enlace" style="--d: 50px"><line x1="170" y1="58" x2="224" y2="58" class="hilo"/><g transform="translate(170 52)"><g class="paquete"><rect x="1" y="0" width="4" height="4" fill="#f2c9a0"/><rect x="1" y="0" width="4" height="2" fill="#1f2937"/><rect x="0" y="4" width="6" height="5" fill="#ef4444"/><rect x="5" y="5" width="4" height="3" fill="#f8fafc"/><rect x="5" y="5" width="4" height="1" fill="#94a3b8"/><rect x="1" y="9" width="2" height="2" fill="#111827" class="pie p1"/><rect x="3" y="9" width="2" height="2" fill="#111827" class="pie p2"/></g></g></g><g class="sala" data-sala="Clasificador" data-vis="sin"><rect x="12" y="60" width="40" height="30" fill="#b45f3c"/><rect x="14" y="62" width="36" height="26" fill="#d78a5c"/><rect x="16" y="16" width="50" height="10" fill="#8a5a2b"/><rect x="16" y="16" width="50" height="2" fill="#b07a43"/><rect x="16" y="26" width="10" height="22" fill="#8a5a2b"/><rect x="16" y="26" width="2" height="22" fill="#b07a43"/><rect x="34" y="15" width="12" height="8" fill="#111827"/><rect x="35" y="16" width="10" height="5" fill="#1e293b" class="pan"/><g class="lineas"><rect x="36" y="17" width="7" height="1" fill="#fff"/><rect x="36" y="19" width="5" height="1" fill="#fff"/></g><rect x="36" y="25" width="8" height="2" fill="#94a3b8"/><rect x="66" y="14" width="28" height="9" fill="#8a5a2b"/><rect x="66" y="14" width="28" height="2" fill="#b07a43"/><rect x="68" y="16" width="6" height="5" fill="#f8fafc" class="sobre"/><rect x="68" y="16" width="6" height="1" fill="#94a3b8"/><rect x="76" y="16" width="6" height="5" fill="#f8fafc" class="sobre"/><rect x="76" y="16" width="6" height="1" fill="#94a3b8"/><rect x="84" y="16" width="6" height="5" fill="#f8fafc" class="sobre"/><rect x="84" y="16" width="6" height="1" fill="#94a3b8"/><rect x="14" y="74" width="30" height="10" fill="#0f766e"/><rect x="14" y="74" width="30" height="3" fill="#14b8a6"/><rect x="16" y="80" width="12" height="4" fill="#115e59"/><rect x="30" y="80" width="12" height="4" fill="#115e59"/><rect x="24" y="64" width="16" height="7" fill="#8a5a2b"/><rect x="25" y="65" width="14" height="5" fill="#b07a43"/><rect x="84" y="84" width="6" height="4" fill="#b45309"/><rect x="83" y="80" width="8" height="5" fill="#22c55e"/><rect x="85" y="78" width="4" height="3" fill="#15803d"/><rect x="12" y="18" width="6" height="4" fill="#b45309"/><rect x="11" y="14" width="8" height="5" fill="#22c55e"/><rect x="13" y="12" width="4" height="3" fill="#15803d"/><g class="cuerpo"><rect x="33" y="36" width="14" height="10" fill="#374151"/><g class="torso"><rect x="34" y="39" width="12" height="6" fill="#14b8a6"/><rect x="33" y="34" width="2" height="7" fill="#14b8a6" class="bi"/><rect x="45" y="34" width="2" height="7" fill="#14b8a6" class="bd"/></g><g class="cab"><rect x="37" y="33" width="6" height="6" fill="#f2c9a0"/><rect x="37" y="33" width="6" height="3" fill="#1f2937"/></g></g><g transform="translate(49 27)"><g class="i i-sin"><rect x="0" y="0" width="15" height="9" fill="#0f172a"/><text x="2" y="7" font-size="6" font-weight="700" fill="#e2e8f0" font-family="ui-monospace,monospace">zZ</text></g><g class="i i-activo"><rect x="0" y="0" width="15" height="9" fill="#f59e0b"/><rect x="3" y="4" width="2" height="2" fill="#fff" class="pt p1"/><rect x="7" y="4" width="2" height="2" fill="#fff" class="pt p2"/><rect x="11" y="4" width="2" height="2" fill="#fff" class="pt p3"/></g><g class="i i-ok"><rect x="0" y="0" width="15" height="9" fill="#16a34a"/><path d="M4 4.5l3 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></g><g class="i i-error"><rect x="0" y="0" width="15" height="9" fill="#dc2626"/><text x="5.5" y="7.4" font-size="7" font-weight="800" fill="#fff" font-family="ui-monospace,monospace">!</text></g></g><rect x="8" y="10" width="90" height="86" fill="currentColor" class="glow"/><rect x="88" y="11" width="6" height="3" fill="#ef4444" class="alarma"/></g><g class="sala" data-sala="Redactor" data-vis="sin"><rect x="109" y="12" width="82" height="8" fill="#5b3a1c"/><rect x="111" y="13" width="3" height="6" fill="#ef4444"/><rect x="115" y="13" width="3" height="6" fill="#3b82f6"/><rect x="119" y="13" width="3" height="6" fill="#eab308"/><rect x="123" y="13" width="3" height="6" fill="#22c55e"/><rect x="127" y="13" width="3" height="6" fill="#a855f7"/><rect x="131" y="13" width="3" height="6" fill="#f97316"/><rect x="135" y="13" width="3" height="6" fill="#06b6d4"/><rect x="139" y="13" width="3" height="6" fill="#ef4444"/><rect x="143" y="13" width="3" height="6" fill="#3b82f6"/><rect x="147" y="13" width="3" height="6" fill="#eab308"/><rect x="151" y="13" width="3" height="6" fill="#22c55e"/><rect x="155" y="13" width="3" height="6" fill="#a855f7"/><rect x="159" y="13" width="3" height="6" fill="#f97316"/><rect x="163" y="13" width="3" height="6" fill="#06b6d4"/><rect x="167" y="13" width="3" height="6" fill="#ef4444"/><rect x="171" y="13" width="3" height="6" fill="#3b82f6"/><rect x="175" y="13" width="3" height="6" fill="#eab308"/><rect x="179" y="13" width="3" height="6" fill="#22c55e"/><rect x="183" y="13" width="3" height="6" fill="#a855f7"/><rect x="187" y="13" width="3" height="6" fill="#f97316"/><rect x="120" y="64" width="56" height="28" fill="#7c3aed"/><rect x="122" y="66" width="52" height="24" fill="#a78bfa"/><rect x="118" y="30" width="58" height="12" fill="#8a5a2b"/><rect x="118" y="30" width="58" height="2" fill="#b07a43"/><rect x="124" y="29" width="12" height="8" fill="#111827"/><rect x="125" y="30" width="10" height="5" fill="#1e293b" class="pan"/><g class="lineas"><rect x="126" y="31" width="7" height="1" fill="#fff"/><rect x="126" y="33" width="5" height="1" fill="#fff"/></g><rect x="126" y="39" width="8" height="2" fill="#94a3b8"/><rect x="142" y="29" width="12" height="8" fill="#111827"/><rect x="143" y="30" width="10" height="5" fill="#1e293b" class="pan"/><g class="lineas"><rect x="144" y="31" width="7" height="1" fill="#fff"/><rect x="144" y="33" width="5" height="1" fill="#fff"/></g><rect x="144" y="39" width="8" height="2" fill="#94a3b8"/><rect x="162" y="33" width="4" height="4" fill="#f8fafc"/><rect x="163" y="34" width="2" height="2" fill="#92400e"/><rect x="180" y="28" width="12" height="14" fill="#9ca3af"/><rect x="181" y="29" width="10" height="3" fill="#e5e7eb"/><rect x="182" y="33" width="8" height="2" fill="#f8fafc" class="hoja"/><rect x="182" y="36" width="8" height="2" fill="#f8fafc" class="hoja"/><rect x="182" y="39" width="8" height="2" fill="#f8fafc" class="hoja"/><rect x="184" y="82" width="6" height="4" fill="#b45309"/><rect x="183" y="78" width="8" height="5" fill="#22c55e"/><rect x="185" y="76" width="4" height="3" fill="#15803d"/><rect x="108" y="82" width="6" height="4" fill="#b45309"/><rect x="107" y="78" width="8" height="5" fill="#22c55e"/><rect x="109" y="76" width="4" height="3" fill="#15803d"/><rect x="110" y="62" width="8" height="8" fill="#fde047"/><rect x="112" y="64" width="4" height="4" fill="#fef9c3"/><g class="cuerpo"><rect x="141" y="51" width="14" height="10" fill="#374151"/><g class="torso"><rect x="142" y="54" width="12" height="6" fill="#8b5cf6"/><rect x="141" y="49" width="2" height="7" fill="#8b5cf6" class="bi"/><rect x="153" y="49" width="2" height="7" fill="#8b5cf6" class="bd"/></g><g class="cab"><rect x="145" y="48" width="6" height="6" fill="#f2c9a0"/><rect x="145" y="48" width="6" height="3" fill="#7c2d12"/></g></g><g transform="translate(157 42)"><g class="i i-sin"><rect x="0" y="0" width="15" height="9" fill="#0f172a"/><text x="2" y="7" font-size="6" font-weight="700" fill="#e2e8f0" font-family="ui-monospace,monospace">zZ</text></g><g class="i i-activo"><rect x="0" y="0" width="15" height="9" fill="#f59e0b"/><rect x="3" y="4" width="2" height="2" fill="#fff" class="pt p1"/><rect x="7" y="4" width="2" height="2" fill="#fff" class="pt p2"/><rect x="11" y="4" width="2" height="2" fill="#fff" class="pt p3"/></g><g class="i i-ok"><rect x="0" y="0" width="15" height="9" fill="#16a34a"/><path d="M4 4.5l3 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></g><g class="i i-error"><rect x="0" y="0" width="15" height="9" fill="#dc2626"/><text x="5.5" y="7.4" font-size="7" font-weight="800" fill="#fff" font-family="ui-monospace,monospace">!</text></g></g><rect x="162" y="29" width="1" height="2" fill="#e2e8f0" class="vapor"/><rect x="164" y="27" width="1" height="2" fill="#e2e8f0" class="vapor v2"/><rect x="105" y="10" width="90" height="86" fill="currentColor" class="glow"/><rect x="185" y="11" width="6" height="3" fill="#ef4444" class="alarma"/></g><g class="sala" data-sala="Traspaso" data-vis="sin"><rect x="212" y="12" width="72" height="8" fill="#94a3b8"/><rect x="213" y="13" width="70" height="6" fill="#f8fafc"/><rect x="216" y="14" width="6" height="4" fill="#fde047" class="nota"/><rect x="228" y="14" width="6" height="4" fill="#fb7185" class="nota"/><rect x="240" y="14" width="6" height="4" fill="#4ade80" class="nota"/><rect x="252" y="14" width="6" height="4" fill="#60a5fa" class="nota"/><rect x="264" y="14" width="6" height="4" fill="#fdba74" class="nota"/><rect x="220" y="30" width="64" height="42" fill="#cbb892"/><rect x="222" y="32" width="60" height="38" fill="#e8d9b9"/><rect x="226" y="34" width="50" height="30" fill="#8a5a2b"/><rect x="228" y="36" width="46" height="26" fill="#a9753e"/><rect x="246" y="44" width="12" height="8" fill="#111827"/><rect x="247" y="45" width="10" height="5" fill="#1e293b" class="pan"/><g class="lineas"><rect x="249" y="46" width="6" height="1" fill="#fff"/><rect x="249" y="48" width="4" height="1" fill="#fff"/></g><rect x="232" y="40" width="8" height="6" fill="#f8fafc"/><rect x="262" y="52" width="8" height="6" fill="#fdba74"/><rect x="234" y="28" width="8" height="5" fill="#374151"/><rect x="256" y="28" width="8" height="5" fill="#374151"/><rect x="234" y="66" width="8" height="5" fill="#374151"/><rect x="278" y="44" width="8" height="5" fill="#374151"/><rect x="217" y="44" width="5" height="8" fill="#374151"/><rect x="284" y="84" width="6" height="4" fill="#b45309"/><rect x="283" y="80" width="8" height="5" fill="#22c55e"/><rect x="285" y="78" width="4" height="3" fill="#15803d"/><rect x="206" y="84" width="6" height="4" fill="#b45309"/><rect x="205" y="80" width="8" height="5" fill="#22c55e"/><rect x="207" y="78" width="4" height="3" fill="#15803d"/><g class="cuerpo"><rect x="255" y="65" width="14" height="10" fill="#374151"/><g class="torso"><rect x="256" y="68" width="12" height="6" fill="#f97316"/><rect x="255" y="63" width="2" height="7" fill="#f97316" class="bi"/><rect x="267" y="63" width="2" height="7" fill="#f97316" class="bd"/></g><g class="cab"><rect x="259" y="62" width="6" height="6" fill="#f2c9a0"/><rect x="259" y="62" width="6" height="3" fill="#facc15"/></g></g><g transform="translate(271 56)"><g class="i i-sin"><rect x="0" y="0" width="15" height="9" fill="#0f172a"/><text x="2" y="7" font-size="6" font-weight="700" fill="#e2e8f0" font-family="ui-monospace,monospace">zZ</text></g><g class="i i-activo"><rect x="0" y="0" width="15" height="9" fill="#f59e0b"/><rect x="3" y="4" width="2" height="2" fill="#fff" class="pt p1"/><rect x="7" y="4" width="2" height="2" fill="#fff" class="pt p2"/><rect x="11" y="4" width="2" height="2" fill="#fff" class="pt p3"/></g><g class="i i-ok"><rect x="0" y="0" width="15" height="9" fill="#16a34a"/><path d="M4 4.5l3 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></g><g class="i i-error"><rect x="0" y="0" width="15" height="9" fill="#dc2626"/><text x="5.5" y="7.4" font-size="7" font-weight="800" fill="#fff" font-family="ui-monospace,monospace">!</text></g></g><rect x="202" y="10" width="90" height="86" fill="currentColor" class="glow"/><rect x="284" y="11" width="6" height="3" fill="#ef4444" class="alarma"/></g><rect x="8" y="112" width="284" height="6" fill="#b9c4d3"/><rect x="276" y="104" width="8" height="12" fill="#60a5fa"/><rect x="277" y="105" width="6" height="4" fill="#bfdbfe"/><rect x="14" y="110" width="6" height="4" fill="#b45309"/><rect x="13" y="106" width="8" height="5" fill="#22c55e"/><rect x="15" y="104" width="4" height="3" fill="#15803d"/><rect x="150" y="110" width="6" height="4" fill="#b45309"/><rect x="149" y="106" width="8" height="5" fill="#22c55e"/><rect x="151" y="104" width="4" height="3" fill="#15803d"/><rect x="20" y="138" width="36" height="9" fill="#8a5a2b"/><rect x="20" y="138" width="36" height="2" fill="#b07a43"/><rect x="32" y="139" width="10" height="6" fill="#0b1220"/><rect x="34" y="149" width="8" height="6" fill="#374151"/><rect x="80" y="138" width="36" height="9" fill="#8a5a2b"/><rect x="80" y="138" width="36" height="2" fill="#b07a43"/><rect x="92" y="139" width="10" height="6" fill="#0b1220"/><rect x="94" y="149" width="8" height="6" fill="#374151"/><rect x="140" y="138" width="36" height="9" fill="#8a5a2b"/><rect x="140" y="138" width="36" height="2" fill="#b07a43"/><rect x="152" y="139" width="10" height="6" fill="#0b1220"/><rect x="154" y="149" width="8" height="6" fill="#374151"/><rect x="200" y="138" width="36" height="9" fill="#8a5a2b"/><rect x="200" y="138" width="36" height="2" fill="#b07a43"/><rect x="212" y="139" width="10" height="6" fill="#0b1220"/><rect x="214" y="149" width="8" height="6" fill="#374151"/><rect x="258" y="138" width="22" height="12" fill="#9ca3af"/><rect x="260" y="140" width="18" height="4" fill="#e5e7eb"/><rect x="276" y="146" width="2" height="2" fill="#22c55e" class="luz"/><rect x="14" y="152" width="6" height="4" fill="#b45309"/><rect x="13" y="148" width="8" height="5" fill="#22c55e"/><rect x="15" y="146" width="4" height="3" fill="#15803d"/><rect x="286" y="152" width="6" height="4" fill="#b45309"/><rect x="285" y="148" width="8" height="5" fill="#22c55e"/><rect x="287" y="146" width="4" height="3" fill="#15803d"/><rect x="34" y="141" width="3" height="1" fill="#4ade80" class="cursor"/><rect x="94" y="141" width="3" height="1" fill="#4ade80" class="cursor"/><rect x="154" y="141" width="3" height="1" fill="#4ade80" class="cursor"/><rect x="214" y="141" width="3" height="1" fill="#4ade80" class="cursor"/><rect x="279" y="106" width="2" height="2" fill="#e0f2fe" class="burbuja"/><g transform="translate(0 103)"><g class="camina c1"><rect x="1" y="0" width="4" height="4" fill="#f2c9a0"/><rect x="1" y="0" width="4" height="2" fill="#475569"/><rect x="0" y="4" width="6" height="5" fill="#38bdf8"/><rect x="1" y="9" width="2" height="2" fill="#1f2937" class="pie p1"/><rect x="3" y="9" width="2" height="2" fill="#1f2937" class="pie p2"/></g></g><g transform="translate(0 115)"><g class="camina c2"><rect x="1" y="0" width="4" height="4" fill="#f2c9a0"/><rect x="1" y="0" width="4" height="2" fill="#475569"/><rect x="0" y="4" width="6" height="5" fill="#94a3b8"/><rect x="1" y="9" width="2" height="2" fill="#1f2937" class="pie p1"/><rect x="3" y="9" width="2" height="2" fill="#1f2937" class="pie p2"/></g></g></svg>
+        {% for a in lista %}
+        {% set pos = {"Clasificador": "left: 2.67%; width: 30%", "Redactor": "left: 35%; width: 30%", "Traspaso": "left: 67.33%; width: 30%"} %}
+        {% set sala = {"Clasificador": "Recepción", "Redactor": "Despacho", "Traspaso": "Coordinación"} %}
+        <button type="button" data-sala-btn="{{ a.nombre }}" aria-pressed="false" aria-label="{{ sala.get(a.nombre, '') }}: {{ a.nombre }}"
+                class="sala-btn group absolute top-[5.9%] h-[50.6%] rounded-sm text-left transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-sol-400"
+                style="{{ pos.get(a.nombre, '') }}">
+          <span class="absolute bottom-1 left-1 flex items-center gap-1 rounded bg-noche-900/90 px-1.5 py-0.5 text-[8px] font-bold leading-none text-white sm:bottom-2 sm:left-2 sm:gap-1.5 sm:px-2 sm:py-1 sm:text-xs">
+            <span data-punto class="h-1.5 w-1.5 rounded-full bg-slate-500 sm:h-2 sm:w-2"></span>
+            <span class="hidden sm:inline text-slate-300">{{ sala.get(a.nombre, '') }} ·</span>{{ a.nombre }}
+          </span>
+        </button>
+        {% endfor %}
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Elegir agente">
+          {% for a in lista %}
+          <button type="button" data-sala-btn="{{ a.nombre }}" aria-pressed="false"
+                  class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/20 transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-sol-400 aria-pressed:bg-white/25 aria-pressed:ring-sol-400">
+            <span data-punto class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>{{ a.nombre }}
+          </button>
+          {% endfor %}
+        </div>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300" aria-label="Leyenda de estados">
+          <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Activo (tarea de hace &lt; 45 s)</li>
+          <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Correcto</li>
+          <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-red-400"></span>Error</li>
+          <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-500"></span>Sin actividad</li>
+          <li class="flex items-center gap-1.5 text-slate-400">Los compañeros del pasillo son solo decoración</li>
+        </ul>
+      </div>
+
+      <div id="of-detalle" class="mt-4 rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/15 backdrop-blur" aria-live="polite"></div>
+    </div>
+  </dialog>
+<script id="agentes-datos" type="application/json">{{ datos | tojson }}</script>
+</section>
+
+<script>
+  // Oficina virtual: pinta estados, conexiones y detalle con los datos reales y los refresca cada 8 s.
+  (() => {
+    const raiz = document.getElementById("oficina");
+    if (!raiz) return;
+    const ACTIVO = 45000, ENLACE = 60000;   // ms: "activo" = tarea terminada hace menos de 45 s
+    let datos = JSON.parse(document.getElementById("agentes-datos").textContent);
+    let elegido = datos[0] ? datos[0].nombre : null;
+    const info = {
+      Clasificador: { sala: "Recepción", cuando: "Se activa cuando entra un contacto nuevo (formulario «Nuevo contacto»).", enlace: ["/contactos/nuevo", "Probarlo: crear un contacto"] },
+      Redactor: { sala: "Despacho de redacción", cuando: "Actúa justo después de clasificar: prepara el borrador que tú revisas y confirmas en la ficha.", enlace: ["#cola", "Abrir un contacto de la cola"] },
+      Traspaso: { sala: "Coordinación comercial", cuando: "Se activa al reasignar un contacto (botón «Confirmar reasignación» de la ficha): resume su historial en 5 líneas.", enlace: ["#cola", "Elegir un contacto para reasignar"] }
+    };
+    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const ms = (iso) => iso ? Date.parse(iso.replace(/(\.\d{3})\d+/, "$1")) : null;
+    const hace = (t) => {
+      const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+      return s < 60 ? "hace " + s + " s" : s < 3600 ? "hace " + Math.round(s / 60) + " min" : s < 86400 ? "hace " + Math.round(s / 3600) + " h" : "hace " + Math.round(s / 86400) + " d";
+    };
+    const vis = (a) => !a.ultima ? "sin" : a.estado === "error" ? "error" : (Date.now() - ms(a.ultima) < ACTIVO ? "activo" : "ok");
+    const COL = { activo: "bg-amber-400", ok: "bg-emerald-400", error: "bg-red-400", sin: "bg-slate-500" };
+    const TXT = { activo: "Activo", ok: "Correcto", error: "Error", sin: "Sin actividad" };
+    // Conexión activa solo si los dos agentes terminaron tareas casi a la vez y hace poco (mismo flujo real)
+    const enlaceActivo = (a, b) => {
+      if (!a || !b || !a.ultima || !b.ultima) return false;
+      const ta = ms(a.ultima), tb = ms(b.ultima);
+      return Date.now() - Math.min(ta, tb) < ENLACE && Math.abs(ta - tb) < ENLACE;
+    };
+    function pintar() {
+      const por = Object.fromEntries(datos.map((a) => [a.nombre, a]));
+      datos.forEach((a) => {
+        const v = vis(a);
+        raiz.querySelectorAll('[data-sala="' + a.nombre + '"]').forEach((g) => g.setAttribute("data-vis", v));
+        raiz.querySelectorAll('[data-sala-btn="' + a.nombre + '"], [data-abrir="' + a.nombre + '"]').forEach((b) => {
+          if (b.hasAttribute("data-sala-btn")) b.setAttribute("aria-pressed", String(a.nombre === elegido));
+          const p = b.querySelector("[data-punto]");
+          if (p) p.className = p.className.replace(/bg-(amber|emerald|red|slate)-\d+/g, "").trim() + " " + COL[v];
+        });
+        raiz.querySelectorAll('[data-estado-txt="' + a.nombre + '"]').forEach((t) => { t.textContent = !a.ultima ? "Aún no ha trabajado" : (a.estado === "error" ? "Falló su última tarea · " : "Última tarea · ") + hace(ms(a.ultima)); });
+      });
+      raiz.querySelectorAll('[data-enlace="1"]').forEach((g) => g.setAttribute("data-activo", enlaceActivo(por.Clasificador, por.Redactor) ? "1" : "0"));
+      raiz.querySelectorAll('[data-enlace="2"]').forEach((g) => g.setAttribute("data-activo", enlaceActivo(por.Redactor, por.Traspaso) ? "1" : "0"));
+      // Aviso en la franja de Inicio si la última tarea de algún agente falló (dato real)
+      const fallidos = datos.filter((a) => vis(a) === "error").map((a) => a.nombre);
+      const aviso = document.getElementById("of-aviso");
+      aviso.classList.toggle("hidden", !fallidos.length);
+      aviso.textContent = fallidos.length ? "⚠ " + fallidos.join(" y ") + (fallidos.length > 1 ? " fallaron" : " falló") + " en su última tarea. Abre la oficina para ver el detalle." : "";
+      detalle(por[elegido], por);
+    }
+    function detalle(a, por) {
+      const caja = document.getElementById("of-detalle");
+      if (!a) { caja.textContent = ""; return; }
+      const v = vis(a), i = info[a.nombre] || {};
+      const cuando = a.ultima ? hace(ms(a.ultima)) + " · " + new Date(ms(a.ultima)).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "Aún no ha trabajado. Su última ejecución aparecerá aquí.";
+      const frase = v === "error" ? "Su última tarea falló. Los datos del contacto están guardados y se usó el texto fijo. En la ficha del contacto puedes pulsar «Reintentar IA»."
+        : v === "activo" ? "Terminó una tarea hace unos segundos."
+        : v === "ok" ? "Su última tarea terminó correctamente."
+        : "Todavía no ha recibido ningún contacto.";
+      const conex = [];
+      if (a.nombre === "Clasificador" && enlaceActivo(a, por.Redactor)) conex.push("Ha pasado su trabajo al Redactor (tareas casi a la vez).");
+      if (a.nombre === "Redactor" && enlaceActivo(por.Clasificador, a)) conex.push("Ha recibido el trabajo del Clasificador.");
+      if (a.nombre === "Redactor" && enlaceActivo(a, por.Traspaso)) conex.push("Su trabajo ha llegado hasta Traspaso (tareas casi a la vez).");
+      if (a.nombre === "Traspaso" && enlaceActivo(por.Redactor, a)) conex.push("Ha trabajado justo después del Redactor.");
+      caja.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wider text-sol-300">' + esc(i.sala) + '</p>' +
+        '<h3 class="text-xl font-extrabold">' + esc(a.nombre) + '</h3></div>' +
+        '<span class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-bold ring-1 ring-white/20"><span class="h-2.5 w-2.5 rounded-full ' + COL[v] + '"></span>' + TXT[v] + '</span></div>' +
+        '<div class="mt-4 grid gap-4 text-sm md:grid-cols-3">' +
+        '<div><p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Qué hace</p><p class="mt-1 text-slate-200">' + esc(a.funcion) + '. ' + esc(i.cuando) + '</p></div>' +
+        '<div><p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Última ejecución</p><p class="mt-1 font-semibold ' + (v === "error" ? "text-red-300" : "text-slate-100") + '">' + esc(cuando) + '</p><p class="mt-1 text-slate-300">' + esc(frase) + '</p></div>' +
+        '<div><p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Actividad</p>' +
+        (conex.length ? conex.map((c) => '<p class="mt-1 text-amber-200">' + esc(c) + '</p>').join("") : '<p class="mt-1 text-slate-300">Sin conexiones activas ahora mismo.</p>') +
+        (i.enlace ? '<a href="' + i.enlace[0] + '" class="mt-3 inline-block rounded-lg bg-sol-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-sol-600">' + esc(i.enlace[1]) + '</a>' : "") + '</div></div>';
+    }
+    // Ventana de la oficina: se abre con los botones "data-abrir", se cierra con la X, Esc o pulsando fuera
+    const dlg = document.getElementById("of-dialogo");
+    const abrir = () => { if (!dlg.open) { dlg.showModal(); document.documentElement.style.overflow = "hidden"; } };
+    dlg.addEventListener("close", () => { document.documentElement.style.overflow = ""; });
+    // La miniatura de Inicio es una copia del dibujo grande: refleja los mismos estados reales
+    raiz.querySelector("[data-miniatura]").appendChild(dlg.querySelector("svg[data-plano]").cloneNode(true));
+    raiz.addEventListener("click", (e) => {
+      const ab = e.target.closest("[data-abrir]");
+      if (ab) { if (ab.getAttribute("data-abrir")) elegido = ab.getAttribute("data-abrir"); pintar(); abrir(); return; }
+      if (e.target === dlg || e.target.closest("[data-cerrar]")) { dlg.close(); return; }
+      if (e.target.closest("a[href^='#']")) dlg.close();   // los enlaces internos (p. ej. a la cola) cierran la ventana
+      const b = e.target.closest("[data-sala-btn]");
+      if (b) { elegido = b.getAttribute("data-sala-btn"); pintar(); }
+    });
+    // Datos nuevos cada 8 s: se vuelve a pedir la portada y se lee su JSON (sin tocar el backend)
+    async function refrescar() {
+      if (document.hidden) return;
+      try {
+        const r = await fetch("/", { cache: "no-store" });
+        if (!r.ok) return;
+        const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+        const j = doc.getElementById("agentes-datos");
+        if (j) { datos = JSON.parse(j.textContent); document.getElementById("of-directo").textContent = "En directo · " + new Date().toLocaleTimeString("es-ES"); pintar(); }
+      } catch (e) { document.getElementById("of-directo").textContent = "Sin conexión con el servidor"; }
+    }
+    pintar();
+    setInterval(pintar, 1000);
+    setInterval(refrescar, 8000);
+  })();
+</script>
