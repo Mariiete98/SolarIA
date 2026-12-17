@@ -128,17 +128,15 @@ def test_la_oficina_usa_solo_datos_reales_y_conserva_el_orden_de_trabajo():
     assert html.count("data-sala-btn=") >= 6 and "setInterval(refrescar, 8000)" in html
 
 
-def test_la_oficina_enseña_el_estado_real_cuando_hay_ejecuciones():
-    from datetime import timedelta
-    from app.bd import Sesion
+def test_la_oficina_enseña_el_estado_real_cuando_hay_ejecuciones(bd):
+    # Con Gemini desactivado en los tests, crear un contacto deja ejecuciones (que fallan) en ejecuciones_ia
+    cliente.post("/contactos", data=DATOS)
     from app.modelos import EjecucionIA
-    from app.reloj import ahora
-    ficha = cliente.post("/contactos", data=DATOS).text  # crea el contacto y las ejecuciones (que fallan sin Gemini)
-    with Sesion() as sesion:
-        tiene = sesion.query(EjecucionIA).count() > 0
+    with bd() as sesion:  # "bd" es la base de datos temporal de los tests (conftest.py)
+        assert sesion.query(EjecucionIA).count() > 0
     html = cliente.get("/").text
-    if tiene:
-        assert '"ultima": "' in html  # al menos un agente ya tiene fecha real de su última ejecución
+    # La oficina recibe la fecha real de la última ejecución de al menos un agente
+    assert '"ultima": "' in html
 
 
 def test_inicio_tiene_la_franja_compacta_y_la_oficina_en_una_ventana():
