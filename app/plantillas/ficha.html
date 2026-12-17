@@ -106,12 +106,7 @@
         <li class="relative">
           <span class="absolute -left-[45px] top-0 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-white {{ estilo.get(i.tipo, 'bg-slate-100 text-slate-600') }}">{{ icono_paso(i.tipo) }}</span>
           <p class="text-xs text-slate-500"><span class="font-semibold text-slate-700">{{ tipos_hist.get(i.tipo, i.tipo) }}</span> · {{ i.autor }} · {{ i.creado_en.strftime("%d/%m/%Y %H:%M") }}</p>
-          {# Si el texto es idéntico al del paso anterior, no se repite el recuadro: se avisa (el paso sigue en el historial) #}
-          {% if loop.previtem and loop.previtem.texto == i.texto %}
-          <p class="mt-1.5 rounded-xl border border-dashed border-slate-300 px-3.5 py-2 text-xs italic text-slate-500">Mismo texto que el paso anterior.</p>
-          {% else %}
           <div class="mt-1.5 rounded-xl bg-slate-100 px-3.5 py-2.5 leading-relaxed"><p class="mt-0.5 whitespace-pre-line">{{ i.texto }}</p></div>
-          {% endif %}
         </li>
         {% else %}
         <li class="text-slate-500">Sin interacciones.</li>
