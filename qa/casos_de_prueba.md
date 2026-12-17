@@ -106,7 +106,7 @@ Puntuaciones calculadas con las reglas de `puntuar()`. No las decide la IA.
 ## 8. Los datos persisten al reiniciar
 
 **Pasos:**
-1. Cargar los contactos oficiales con `python -m seed.cargar` (Marta, Talleres Ebro, Jorge y Rosa de `seed/cargar.py`), o meter los 5 contactos del JSON a mano desde `/contactos/nuevo`
+1. Cargar los contactos oficiales con `python -m seed.cargar` (los 9 de `seed/cargar.py`: Marta, Talleres Ebro, Jorge, Rosa, Lucía Campos, Granja Los Olmos, Andrés, Pilar y Sergio), o meter los 5 contactos del JSON a mano desde `/contactos/nuevo`
 2. Parar el servidor (`Ctrl+C`)
 3. Volver a arrancar (`uvicorn app.main:app --reload`)
 4. Entrar a la cola de inicio

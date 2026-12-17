@@ -33,4 +33,4 @@ def test_los_datos_de_prueba_no_se_duplican(tmp_path):
     with Session(crear_motor(tmp_path)) as sesion:
         assert cargar(sesion) is True
         assert cargar(sesion) is False
-        assert sesion.query(Contacto).count() == 4
+        assert sesion.query(Contacto).count() == 9

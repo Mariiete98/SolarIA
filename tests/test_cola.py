@@ -13,12 +13,12 @@ cliente = TestClient(app)
 
 def test_cola_ordenada_de_mayor_a_menor_puntuacion(bd):
     with bd() as sesion:
-        cargar(sesion)  # los 4 contactos de prueba, todos sin responder
+        cargar(sesion)  # 9 contactos de prueba: 8 sin responder y Sergio Blanco ya respondido
     respuesta = cliente.get("/")
     assert respuesta.status_code == 200
     # Sacamos del HTML las puntuaciones en el orden en que aparecen
     puntuaciones = [int(p) for p in re.findall(r'font-bold text-2xl">(\d+)<', respuesta.text)]
-    assert len(puntuaciones) == 4
+    assert len(puntuaciones) == 8
     assert puntuaciones == sorted(puntuaciones, reverse=True)
 
 
@@ -50,6 +50,26 @@ def test_los_contactos_de_prueba_tienen_acuse_como_en_la_app(bd):
     with bd() as sesion:
         cargar(sesion)
         for contacto in sesion.query(Contacto):
-            entrada, acuse = contacto.interacciones
+            entrada, acuse = contacto.interacciones[:2]  # Sergio tiene además su respuesta
             assert (entrada.tipo, acuse.tipo) == ("entrada", "acuse")
             assert (acuse.texto, acuse.autor) == (TEXTO_ACUSE, AUTOR_SISTEMA)
+
+
+def test_el_seed_trae_contactos_variados_y_coherentes(bd):
+    # Datos de demo: 9 contactos, de los tres canales, y la puntuación siempre la de las reglas
+    from app.modelos import Contacto
+    from app.servicios.puntuacion import puntuar
+    with bd() as sesion:
+        cargar(sesion)
+        contactos = sesion.query(Contacto).all()
+        assert len(contactos) == 9
+        assert {c.canal_origen for c in contactos} == {"web", "feria", "anuncio"}
+        for c in contactos:
+            antes = (c.puntuacion, c.temperatura)
+            assert antes == (puntuar(c).puntuacion, c.temperatura), c.nombre
+        # Quien está respondido tiene su respuesta en el historial (el recorrido no miente)
+        respondidos = [c for c in contactos if c.estado == "respondido"]
+        assert respondidos
+        for c in respondidos:
+            assert "respuesta_enviada" in [i.tipo for i in c.interacciones]
+            assert c.primera_respuesta_en is not None
