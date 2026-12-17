@@ -23,7 +23,8 @@ Gemini con el SDK `google-genai`; el modelo va en `GEMINI_MODEL`.
 
 ## Estructura
 ```
-app/ main.py, modelos.py, rutas/, plantillas/, servicios/{ia.py, puntuacion.py, contactos.py}
+app/ main.py, modelos.py, rutas/, plantillas/,
+     servicios/{ia.py, clasificador.py, redactor.py, traspaso.py, puntuacion.py, contactos.py}
 seed/  tests/  docs/  .github/workflows/tests.yml  .github/pull_request_template.md
 ```
 
@@ -44,7 +45,9 @@ La mini oficina muestra por agente avatar, función, estado y última actividad,
 - **Redactor:** borrador de la primera respuesta, solo con los datos y plantillas que recibe.
 - **Traspaso:** resumen de 5 líneas del historial.
 
-Sin frameworks de agentes. El código normal orquesta el flujo.
+Cada agente en su fichero (`servicios/clasificador.py`, `redactor.py`, `traspaso.py`): su rol, su
+esquema Pydantic y su función. Lo común (llamada a Gemini, validación, registro, regla 2) está en
+`servicios/ia.py`. Sin frameworks de agentes. El código normal orquesta el flujo.
 
 ## Reglas
 ### Producto
@@ -64,7 +67,7 @@ Sin frameworks de agentes. El código normal orquesta el flujo.
 
 ### Código
 11. Ninguna clave en el código: todo en `.env`, que no se sube. `.env.example` va sin valores.
-    Gemini solo se llama desde `app/servicios/ia.py`, en el servidor.
+    Gemini solo se llama desde `app/servicios/ia.py`, en el servidor (los agentes pasan por ahí).
 12. El reloj se inyecta (`ahora()`); nunca `datetime.now()` suelto.
 13. Los tests no llaman a Gemini: usan respuestas simuladas.
 14. Comenta en español lo importante: el equipo está aprendiendo y debe explicar cada fichero.
@@ -72,6 +75,8 @@ Sin frameworks de agentes. El código normal orquesta el flujo.
 ### Equipo
 15. Nada va directo a `main`: issue con una persona responsable, rama, PR y revisión de otra.
 16. Cada PR indica qué hizo la IA y qué corregimos. Los tests se ejecutan solos en cada PR.
+17. `tests/test_normas.py` comprueba solo las reglas 9, 11 y 12 (claves, .env, Gemini solo en
+    ia.py, reloj, emails inventados). Si falla, se arregla el código, nunca el test.
 
 ## Cómo debe trabajar Claude
 - Antes de modificar: revisa lo que ya existe y di qué ficheros vas a tocar y por qué.

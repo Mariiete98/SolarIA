@@ -80,6 +80,7 @@ def ficha(request: Request, contacto_id: int, sesion: SesionBD):
         "actividad_ia": actividad_ia,
         "ia_fallo": ia.ia_fallo(sesion, contacto_id),
         "comerciales": sesion.query(Comercial).filter_by(activo=True).order_by(Comercial.id).all(),
+        "sugerencia": servicio.sugerir_comercial(sesion, contacto, ahora()),
     })
 
 
