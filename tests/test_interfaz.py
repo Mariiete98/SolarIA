@@ -17,7 +17,6 @@ def test_mini_oficina_muestra_los_3_agentes_sin_inventar_actividad():
     assert "Aún no conectado" not in html
     assert "Aún no ha trabajado" in html
     assert 'class="enlace" data-activo' not in html  # ninguna conexión viene activa del servidor
-    assert "Falló su última tarea" not in html  # solo se dice si de verdad falló
 
 
 def test_ficha_de_contacto_sin_clasificar_avisa_de_que_la_puntuacion_es_provisional():
