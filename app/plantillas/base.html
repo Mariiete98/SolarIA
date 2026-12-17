@@ -87,6 +87,7 @@
     .paso-sig { animation: aro 2.2s ease-in-out infinite; }
     /* Campo de paneles de la portada: encendido = proporción de contactos calientes */
     @keyframes late { 0%, 100% { filter: brightness(1.35) drop-shadow(0 0 5px rgba(251,191,36,.9)); } 50% { filter: brightness(1.7) drop-shadow(0 0 10px rgba(251,191,36,1)); } }
+    .panel-inc { transform: skewX(var(--incl, -18deg)); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.6s ease-out; }
     .panel-off { filter: brightness(.55) saturate(.7); }
     .panel-on { animation: late 3.2s ease-in-out infinite; }
     .dark .paso-sig { background: #0f172a; color: #fbbf24; }

@@ -24,6 +24,7 @@
   {% include "_escena.html" %}
   <!-- Degradado para que el texto se lea sobre cualquier cielo -->
   <div class="absolute inset-0 bg-gradient-to-r from-noche-900/80 via-noche-900/35 via-45% to-transparent to-70%" aria-hidden="true"></div>
+  {% include "_casa3d.html" %}
   <div class="relative z-10 mx-auto flex w-full max-w-5xl flex-col justify-center px-6 py-20">
     <p class="entra text-xs font-bold uppercase tracking-[0.25em] text-sol-400" style="animation-delay: .5s">Panel comercial · SolarIA</p>
     <h1 class="entra mt-3 max-w-2xl text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl" style="animation-delay: .7s">A quién llamar <span class="text-sol-400">primero</span></h1>
@@ -150,6 +151,8 @@
     const astro = document.getElementById("astro");
     astro.style.left = x + "%";
     astro.style.top = y + "%";
+    // Seguidor solar: los paneles se inclinan hacia el sol (de noche descansan planos)
+    esc.style.setProperty("--incl", (dia ? (50 - x) / 42 * 20 : 0) + "deg");
     document.getElementById("sol").style.display = dia ? "" : "none";
     document.getElementById("luna").style.display = dia ? "none" : "";
     document.getElementById("hora-cielo").textContent =
