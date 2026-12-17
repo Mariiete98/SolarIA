@@ -8,6 +8,7 @@ from datetime import timedelta
 from app.bd import Base, Sesion, motor
 from app.modelos import Comercial, Contacto, Interaccion, Plantilla
 from app.reloj import ahora
+from app.servicios.contactos import AUTOR_SISTEMA, TEXTO_ACUSE
 
 COMERCIALES = [
     "Lucía Vera", "Iván Soto", "Nora Gil", "Hugo Marín",
@@ -53,12 +54,16 @@ def cargar(sesion) -> bool:
             puntuacion=35, temperatura="frio", motivos=["plazo 3 meses +20", "unifamiliar +15"],
         ),
     ]
-    # Cada contacto empieza su historial con el mensaje que envió
+    # Como en la app: cada historial empieza con el mensaje que envió y el acuse simulado
     for contacto in contactos:
-        contacto.interacciones.append(
+        llegada = contacto.creado_en or ahora()
+        contacto.interacciones += [
             Interaccion(tipo="entrada", texto=contacto.mensaje_original, autor=contacto.nombre,
-                        creado_en=contacto.creado_en)
-        )
+                        creado_en=llegada),
+            # Un segundo después: el historial se ordena por fecha y así el orden es seguro
+            Interaccion(tipo="acuse", texto=TEXTO_ACUSE, autor=AUTOR_SISTEMA,
+                        creado_en=llegada + timedelta(seconds=1)),
+        ]
     sesion.add_all(contactos)
 
     saludo = "Hola, hemos recibido tu solicitud. Un comercial de SolarIA te contactará pronto."
