@@ -133,7 +133,7 @@
 {% block scripts %}
 <script>
   // Cielo vivo. Al abrir la página muestra la HORA REAL de tu ordenador. Al bajar con el scroll el reloj
-  // avanza (hasta unas 14 h) y se recorren amanecer, día, atardecer y noche: así se puede enseñar el
+  // avanza (unas 10 h) y se recorren amanecer, día, atardecer y noche: así se puede enseñar el
   // ciclo completo sin esperar. Mientras se mueve con el scroll, la etiqueta dice "simulada".
   // Cada vez que cambia la hora se avisa a la casa 3D con el evento "solaria:hora".
   (() => {
@@ -189,17 +189,20 @@
     }
     pintar(horaReal, false);
 
-    // El scroll hace avanzar el reloj (en cuanto sale la portada de la pantalla ya se ha recorrido el ciclo)
+    // El scroll hace avanzar el reloj despacio: unas 10 h a lo largo de casi toda la portada. El cielo no salta,
+    // se desliza hacia la hora que toca (cada fotograma recorre una parte de lo que falta).
     const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let pendiente = false;
+    const HORAS = 10;
+    let objetivo = 0, actual = 0, animando = false;   // horas añadidas a la hora real
+    function paso() {
+      actual += (objetivo - actual) * (quieto ? 1 : 0.06);
+      if (Math.abs(objetivo - actual) < 0.004) actual = objetivo;
+      pintar((horaReal + actual) % 24, actual > 0.02);
+      if (actual !== objetivo) requestAnimationFrame(paso); else animando = false;
+    }
     addEventListener("scroll", () => {
-      if (pendiente) return;
-      pendiente = true;
-      requestAnimationFrame(() => {
-        pendiente = false;
-        const p = Math.min(Math.max(scrollY / (esc.offsetHeight * 0.55), 0), 1);
-        pintar((horaReal + p * 14) % 24, p > 0.01);
-      });
+      objetivo = Math.min(Math.max(scrollY / (esc.offsetHeight * 0.9), 0), 1) * HORAS;
+      if (!animando) { animando = true; requestAnimationFrame(paso); }
     }, { passive: true });
 
     // Parallax con el ratón
