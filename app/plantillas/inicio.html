@@ -46,7 +46,6 @@
     <svg class="rebote h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
   </a>
   {% if cola %}<p class="absolute bottom-4 left-5 z-10 hidden text-xs text-white/80 sm:block">⚡ Campo encendido: {{ calientes }} de {{ cola | length }} contactos calientes</p>{% endif %}
-  <p id="hora-cielo" class="absolute bottom-4 right-5 z-10 text-xs text-white/70"></p>
 </section>
 
 {# Mini oficina: si el servidor envía la lista "agentes", se pinta su estado real.
@@ -135,14 +134,14 @@
   // Cielo vivo, SIEMPRE DE DÍA (sin noche, luna ni estrellas, aunque en tu ordenador sea de noche).
   // Al abrir la página el sol está donde toca por la hora real (si es de noche, a mediodía).
   // Al bajar con el scroll el reloj avanza hasta el atardecer (sol bajo y cielo naranja), así se
-  // enseña el cambio sin esperar. Mientras se mueve con el scroll, la etiqueta dice "simulado".
+  // enseña el cambio sin esperar.
   // Cada vez que cambia la hora se avisa a la casa 3D con el evento "solaria:hora".
   (() => {
     const esc = document.getElementById("escena");
     if (!esc) return;
     const ahora = new Date(), real = ahora.getHours() + ahora.getMinutes() / 60;
-    const enDia = real >= 7 && real <= 15;          // si no, se empieza a mediodía
-    const inicio = enDia ? real : 12, FIN = 19.2;   // 19:12 = atardecer
+    const inicio = real >= 7 && real <= 15 ? real : 12,  // si no es de día, se empieza a mediodía
+      FIN = 19.2;   // 19:12 = atardecer
 
     // Colores del cielo por hora (arriba y abajo). Entre una hora y otra se mezclan poco a poco.
     const CLAVES = [
@@ -160,9 +159,8 @@
       const f = Math.min(Math.max((h - h0) / (h1 - h0), 0), 1);
       return [mezcla(a0, a1, f), mezcla(b0, b1, f)];
     };
-    const nombre = (h) => h < 7.5 ? "amanecer" : h < 17 ? "día" : "atardecer";
 
-    function pintar(h, simulada) {
+    function pintar(h) {
       const [c1, c2] = cielo(h);
       esc.style.setProperty("--cielo1", c1);
       esc.style.setProperty("--cielo2", c2);
@@ -174,14 +172,10 @@
       astro.style.top = y + "%";
       // Seguidor solar: los paneles se inclinan hacia el sol
       esc.style.setProperty("--incl", (50 - x) / 42 * 20 + "deg");
-      const hh = Math.floor(h), mm = Math.floor((h % 1) * 60);
-      document.getElementById("hora-cielo").textContent = simulada
-        ? nombre(h) + " · simulado con el scroll"
-        : (enDia ? String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0") + " · " + nombre(h) : "cielo de día");
       window.solaHora = h;
       window.dispatchEvent(new CustomEvent("solaria:hora", { detail: { h } }));
     }
-    pintar(inicio, false);
+    pintar(inicio);
 
     // El scroll hace avanzar el reloj hasta el atardecer a lo largo de ~80 % de la portada.
     // El cielo no salta: se desliza hacia la hora que toca (cada fotograma recorre una parte de lo que falta).
@@ -190,7 +184,7 @@
     function paso() {
       actual += (objetivo - actual) * (quieto ? 1 : 0.06);
       if (Math.abs(objetivo - actual) < 0.0005) actual = objetivo;
-      pintar(inicio + (FIN - inicio) * actual, actual > 0.005);
+      pintar(inicio + (FIN - inicio) * actual);
       if (actual !== objetivo) requestAnimationFrame(paso); else animando = false;
     }
     addEventListener("scroll", () => {
