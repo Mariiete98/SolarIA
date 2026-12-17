@@ -1,0 +1,597 @@
+<!doctype html>
+<!--
+  SolarIA · Presentación del hackathon (Reto 5 · La venta que no se escapa)
+  Un solo fichero, sin internet: ábrelo con doble clic en Chrome, Edge o Firefox.
+
+  Teclas:
+    → · Espacio · AvPág   siguiente (los mandos de presentación envían AvPág)
+    ← · RePág             anterior
+    1 … 7                 ir a esa diapositiva
+    F                     pantalla completa
+    N                     notas del orador (el texto del guion) en esta pantalla
+    P                     ventana del presentador (notas + siguiente + cronómetro) para el portátil
+    T                     arrancar / pausar el cronómetro       R  ponerlo a cero
+    O                     vista general de todas las diapositivas
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolarIA · Presentación del hackathon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f59e0b'/%3E%3Cg stroke='%23f59e0b' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  /* ===== Marca: los mismos colores que la aplicación (app/plantillas/base.html) ===== */
+  :root {
+    --sol-50: #fffbeb; --sol-100: #fef3c7; --sol-400: #fbbf24; --sol-500: #f59e0b; --sol-600: #d97706;
+    --noche-800: #1e293b; --noche-900: #0f172a; --noche-950: #020617;
+    --caliente: #ef4444; --templado: #f59e0b; --frio: #38bdf8;
+    --ia: #a78bfa; --reglas: #34d399; --persona: #fbbf24;
+    --texto: #f8fafc; --suave: #94a3b8;
+    --fuente: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--noche-950); color: var(--texto); font-family: var(--fuente); overflow: hidden; }
+
+  /* ===== Escenario: siempre 1600×900 (16:9) y se escala para llenar la pantalla del proyector ===== */
+  #escenario { position: absolute; width: 1600px; height: 900px; left: 50%; top: 50%;
+               transform-origin: center; transform: translate(-50%, -50%) scale(var(--escala, 1)); }
+  .diapo { position: absolute; inset: 0; padding: 90px 110px; overflow: hidden; border-radius: 4px;
+           background: radial-gradient(1200px 700px at 85% -10%, rgba(245,158,11,.16), transparent 60%),
+                       linear-gradient(160deg, var(--noche-900), var(--noche-950));
+           opacity: 0; visibility: hidden; transform: scale(.97); transition: opacity .6s ease, transform .6s ease, visibility 0s .6s; }
+  .diapo.activa { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .6s ease; }
+
+  /* ===== Tipografía: letra grande, como pide el guion ===== */
+  .eyebrow { font-size: 22px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--sol-400); }
+  h1 { font-size: 104px; font-weight: 800; line-height: 1.02; letter-spacing: -.03em; }
+  h2 { font-size: 72px; font-weight: 800; line-height: 1.05; letter-spacing: -.025em; margin-top: 14px; }
+  .sol { color: var(--sol-400); }
+  .pie { position: absolute; left: 110px; right: 110px; bottom: 46px; display: flex; justify-content: space-between;
+         font-size: 20px; color: var(--suave); }
+
+  /* ===== Animación de entrada: cada elemento con .entra aparece al activar la diapositiva ===== */
+  .entra { opacity: 0; transform: translateY(24px); }
+  .activa .entra { animation: subir .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--d, 0) * 1s + .15s); }
+  @keyframes subir { to { opacity: 1; transform: none; } }
+
+  /* Pasos: aparecen al pulsar → (antes de pasar a la siguiente diapositiva) */
+  .paso { opacity: 0; transform: translateY(20px); transition: opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
+  .paso.visto { opacity: 1; transform: none; }
+
+  /* ===== 1 · Portada ===== */
+  .cielo-sol { position: absolute; right: 170px; top: 90px; width: 300px; height: 300px; }
+  .rayos { transform-origin: 150px 150px; animation: girar 60s linear infinite; }
+  .halo { transform-origin: 150px 150px; animation: respirar 5s ease-in-out infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  @keyframes respirar { 0%,100% { transform: scale(.92); opacity: .6; } 50% { transform: scale(1.08); opacity: 1; } }
+  .campo { position: absolute; left: 110px; right: 110px; bottom: 120px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 22px; }
+  .panel { height: 120px; border-radius: 10px; transform: perspective(600px) rotateX(38deg);
+           background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(148,163,184,.25) 46px 48px),
+                       repeating-linear-gradient(0deg, transparent 0 28px, rgba(148,163,184,.25) 28px 30px), #1e293b;
+           border: 2px solid #334155; position: relative; overflow: hidden; }
+  .panel.on { border-color: var(--sol-400); box-shadow: 0 0 40px rgba(251,191,36,.55);
+              background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.35) 46px 48px),
+                          repeating-linear-gradient(0deg, transparent 0 28px, rgba(255,255,255,.35) 28px 30px),
+                          linear-gradient(135deg, #f59e0b, #fde68a); }
+  .panel.on::after { content: ""; position: absolute; inset: 0; width: 30%;
+                     background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+                     animation: destello 4s ease-in-out infinite; }
+  @keyframes destello { 0%,50% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(450%) skewX(-20deg); } }
+  .activa .panel { animation: brota .9s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * .08s + .5s); }
+  @keyframes brota { from { opacity: 0; transform: perspective(600px) rotateX(38deg) translateY(80px); } }
+  .equipo-portada { font-size: 28px; color: #cbd5e1; margin-top: 34px; }
+  .equipo-portada b { color: var(--texto); }
+
+  /* ===== 2 · Problema ===== */
+  .cifras { display: flex; gap: 70px; margin-top: 46px; }
+  .cifra b { display: block; font-size: 150px; font-weight: 800; line-height: 1; color: var(--sol-400); font-variant-numeric: tabular-nums; }
+  .cifra span { font-size: 30px; color: #cbd5e1; }
+  .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 70px; }
+  .tarjeta { background: rgba(30,41,59,.75); border: 1px solid #334155; border-radius: 26px; padding: 34px 36px; }
+  .tarjeta svg { width: 78px; height: 78px; }
+  .tarjeta h3 { font-size: 36px; font-weight: 800; margin-top: 20px; line-height: 1.1; }
+  .tarjeta p { font-size: 24px; color: var(--suave); margin-top: 10px; line-height: 1.3; }
+
+  /* ===== 3 · Flujo ===== */
+  .flujo { position: relative; display: flex; justify-content: space-between; align-items: flex-start; margin-top: 110px; }
+  .flujo::before { content: ""; position: absolute; left: 60px; right: 60px; top: 58px; height: 6px; border-radius: 3px;
+                   background: linear-gradient(90deg, #64748b, var(--ia), var(--reglas), var(--ia), #64748b, var(--persona)); opacity: .5; }
+  .chispa { position: absolute; top: 49px; left: 60px; width: 24px; height: 24px; border-radius: 50%;
+            background: var(--sol-400); box-shadow: 0 0 24px 8px rgba(251,191,36,.7); }
+  .activa .chispa { animation: viaje 6s cubic-bezier(.45,0,.55,1) 1.2s infinite; }
+  @keyframes viaje { 0% { left: 60px; opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 84px); opacity: 0; } }
+  .nodo { position: relative; width: 210px; text-align: center; }
+  .nodo .bola { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+                background: var(--noche-800); border: 4px solid var(--c, #64748b); box-shadow: 0 0 0 10px var(--noche-900); }
+  .nodo .bola svg { width: 54px; height: 54px; stroke: var(--c, #cbd5e1); }
+  .nodo h3 { font-size: 30px; font-weight: 800; margin-top: 24px; }
+  .nodo small { display: inline-block; margin-top: 10px; font-size: 19px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+                padding: 5px 14px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .leyenda { display: flex; gap: 40px; margin-top: 80px; font-size: 26px; color: #cbd5e1; }
+  .leyenda i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 12px; vertical-align: -1px; }
+
+  /* ===== 4 · Demo ===== */
+  .directo { display: inline-flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 800; letter-spacing: .2em;
+             padding: 12px 26px; border-radius: 999px; background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+  .directo i { width: 16px; height: 16px; border-radius: 50%; background: var(--caliente); animation: latido 1.4s ease-in-out infinite; }
+  @keyframes latido { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.7); } 50% { box-shadow: 0 0 0 14px rgba(239,68,68,0); } }
+  .demo h1 { font-size: 150px; margin-top: 40px; }
+  .problemas { display: flex; flex-direction: column; gap: 22px; margin-top: 60px; }
+  .problemas div { font-size: 40px; font-weight: 700; display: flex; align-items: center; gap: 26px; }
+  .problemas b { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 18px; background: var(--sol-500); color: var(--noche-900); font-size: 32px; }
+  .casa { position: absolute; right: 120px; bottom: 110px; width: 470px; opacity: .9; }
+
+  /* ===== 5 · Con IA / Sin IA ===== */
+  .columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 50px; }
+  .col { border-radius: 30px; padding: 36px 42px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 9%, var(--noche-900)); }
+  .col h3 { font-size: 40px; font-weight: 800; color: var(--c); display: flex; align-items: center; gap: 16px; }
+  .col ul { list-style: none; margin-top: 22px; display: flex; flex-direction: column; gap: 18px; }
+  .col li { font-size: 30px; line-height: 1.25; display: flex; gap: 18px; align-items: baseline; }
+  .col li em { font-style: normal; font-size: 21px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent);
+               padding: 3px 12px; border-radius: 999px; white-space: nowrap; }
+  .si-falla { margin-top: 34px; display: flex; align-items: center; gap: 22px; font-size: 30px; padding: 24px 34px; border-radius: 22px;
+              background: rgba(245,158,11,.12); border: 1px dashed var(--sol-500); }
+  .si-falla b { color: var(--sol-400); }
+
+  /* ===== 6 · Qué gana / qué no hace ===== */
+  .gana { display: grid; grid-template-columns: 1.55fr 1fr; gap: 60px; margin-top: 46px; }
+  .objetivos { display: flex; flex-direction: column; gap: 26px; }
+  .objetivo { display: flex; align-items: center; gap: 34px; }
+  .objetivo b { font-size: 110px; font-weight: 800; line-height: 1; min-width: 330px; color: var(--sol-400); font-variant-numeric: tabular-nums; }
+  .objetivo > span { font-size: 30px; line-height: 1.25; color: #e2e8f0; }
+  .todavia { border-radius: 30px; padding: 38px 40px; background: rgba(30,41,59,.75); border: 1px solid #334155; align-self: start; }
+  .todavia h3 { font-size: 36px; font-weight: 800; }
+  .todavia ul { list-style: none; margin-top: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .todavia li { font-size: 29px; display: flex; gap: 16px; color: #cbd5e1; }
+  .todavia li::before { content: "✕"; color: #f87171; font-weight: 800; }
+  .aviso { margin-top: 26px; font-size: 22px; color: var(--suave); }
+
+  /* ===== 7 · Equipo ===== */
+  .personas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 50px; }
+  .persona { display: flex; align-items: center; gap: 26px; }
+  .inicial { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; font-weight: 800;
+             color: var(--noche-900); background: linear-gradient(135deg, var(--sol-400), var(--sol-600)); flex-shrink: 0; }
+  .persona h3 { font-size: 34px; font-weight: 800; }
+  .persona p { font-size: 24px; color: var(--suave); margin-top: 4px; line-height: 1.3; }
+  .camino { display: flex; align-items: center; gap: 14px; margin-top: 64px; font-size: 32px; font-weight: 700; }
+  .camino span { padding: 14px 28px; border-radius: 16px; background: var(--noche-800); border: 1px solid #334155; }
+  .camino i { font-style: normal; color: var(--sol-400); }
+  .sellos { display: flex; gap: 24px; margin-top: 34px; }
+  .sello { font-size: 26px; padding: 14px 26px; border-radius: 999px; background: rgba(52,211,153,.12); color: #6ee7b7; border: 1px solid rgba(52,211,153,.4); }
+  .sello b { color: #fff; }
+  .cierre { position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+            background: radial-gradient(900px 600px at 50% 40%, rgba(245,158,11,.25), transparent 70%), rgba(2,6,23,.94); }
+  .cierre .lema { font-size: 40px; color: #cbd5e1; display: flex; gap: 40px; justify-content: center; }
+  .cierre .lema span:nth-child(1) b { color: var(--ia); } .cierre .lema span:nth-child(2) b { color: var(--reglas); } .cierre .lema span:nth-child(3) b { color: var(--persona); }
+  .cierre h1 { font-size: 140px; margin-top: 50px; }
+
+  /* ===== Interfaz: barra de progreso, número, cronómetro y notas ===== */
+  #progreso { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--sol-500); transition: width .5s ease; z-index: 5; }
+  #ui { position: fixed; right: 18px; bottom: 16px; display: flex; gap: 10px; z-index: 6; font-size: 14px; opacity: 0; transition: opacity .3s; }
+  body:hover #ui, body.ui-fija #ui { opacity: 1; }
+  #ui button, #ui span { background: rgba(15,23,42,.85); color: var(--texto); border: 1px solid #334155; border-radius: 10px; padding: 7px 12px;
+                         font: inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
+  #ui button:hover { border-color: var(--sol-500); }
+  #crono { position: fixed; left: 18px; top: 16px; z-index: 6; font-size: 18px; font-weight: 700; padding: 8px 14px; border-radius: 10px;
+           background: rgba(15,23,42,.85); border: 1px solid #334155; font-variant-numeric: tabular-nums; display: none; }
+  #crono.ver { display: block; }
+  #crono.tarde { border-color: var(--caliente); color: #fca5a5; }
+  #notas { position: fixed; left: 0; right: 0; bottom: 0; max-height: 42vh; overflow: auto; z-index: 7; padding: 22px 30px 30px;
+           background: rgba(2,6,23,.96); border-top: 2px solid var(--sol-500); font-size: 20px; line-height: 1.5; transform: translateY(100%);
+           transition: transform .35s ease; }
+  #notas.ver { transform: none; }
+  .nota-cab { font-size: 14px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--sol-400); margin-bottom: 10px; }
+  .nota p { margin-bottom: 10px; } .nota b { color: var(--sol-400); } .nota .accion { color: var(--suave); font-style: italic; }
+
+  /* Vista general (tecla O) */
+  body.general #escenario { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; width: 1600px; height: auto;
+                            transform: translate(-50%, -50%) scale(calc(var(--escala, 1) * .95)); }
+  body.general .diapo { position: relative; opacity: 1; visibility: visible; transform: none; height: 225px; padding: 0; cursor: pointer;
+                        border: 2px solid #334155; transition: none; }
+  body.general .diapo > * { display: none; }
+  body.general .diapo::before { content: attr(data-titulo); position: absolute; inset: 0; display: grid; place-items: center; padding: 20px;
+                                text-align: center; font-size: 26px; font-weight: 800; }
+  body.general .diapo.activa { border-color: var(--sol-500); }
+
+  /* Ventana del presentador (tecla P) */
+  body.presentador { overflow: auto; }
+  body.presentador #escenario, body.presentador #ui, body.presentador #progreso, body.presentador #notas, body.presentador #crono { display: none !important; }
+  #panel-pres { display: none; padding: 24px 30px; gap: 24px; grid-template-columns: 1fr 1fr; height: 100%; }
+  body.presentador #panel-pres { display: grid; }
+  .pres-reloj { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pres-reloj.tarde { color: #f87171; }
+  .pres-info { font-size: 18px; color: var(--suave); margin-top: 6px; }
+  .pres-sig { margin-top: 26px; padding: 20px; border-radius: 14px; background: var(--noche-800); font-size: 22px; }
+  .pres-sig small { display: block; color: var(--sol-400); font-weight: 700; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 6px; }
+  .pres-control { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .pres-control button { padding: 12px 18px; border-radius: 12px; border: 1px solid #334155; background: var(--noche-800); color: var(--texto); font: inherit; font-size: 18px; cursor: pointer; }
+  .pres-notas { font-size: 22px; line-height: 1.55; overflow: auto; padding-right: 10px; }
+  .pres-notas p { margin-bottom: 12px; } .pres-notas b { color: var(--sol-400); } .pres-notas .accion { color: var(--suave); font-style: italic; }
+
+  /* Si el sistema pide reducir movimiento, sin animaciones */
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; }
+    .entra, .paso { opacity: 1 !important; transform: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="escenario">
+
+  <!-- ================= 1 · GANCHO (Mario · 0:00 · 35 s) ================= -->
+  <section class="diapo" data-titulo="1 · SolarIA" data-inicio="0" data-quien="Mario" data-bloque="1. Gancho · 0:00 · 35 s">
+    <svg class="cielo-sol" viewBox="0 0 300 300" aria-hidden="true">
+      <circle class="halo" cx="150" cy="150" r="120" fill="rgba(251,191,36,.18)"/>
+      <g class="rayos" stroke="#fbbf24" stroke-width="10" stroke-linecap="round">
+        <path d="M150 10v34M150 256v34M10 150h34M256 150h34M51 51l24 24M225 225l24 24M249 51l-24 24M75 225l-24 24"/>
+      </g>
+      <circle cx="150" cy="150" r="70" fill="#f59e0b"/><circle cx="150" cy="150" r="70" fill="url(#brillo)"/>
+      <defs><radialGradient id="brillo" cx=".35" cy=".35"><stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient></defs>
+    </svg>
+    <p class="eyebrow entra">Reto 5 · La venta que no se escapa</p>
+    <h1 class="entra" style="--d:.15; margin-top:22px">SolarIA:<br>que ningún contacto<br><span class="sol">se enfríe</span></h1>
+    <p class="equipo-portada entra" style="--d:.35">Para una empresa de placas solares con 8 comerciales<br>
+      <b>Paúl Cebrián</b> · <b>David Guillera</b> · <b>Mario Cano</b></p>
+    <div class="campo" aria-hidden="true">
+      <div class="panel" style="--i:0"></div><div class="panel on" style="--i:1"></div><div class="panel" style="--i:2"></div><div class="panel" style="--i:3"></div>
+      <div class="panel" style="--i:4"></div><div class="panel on" style="--i:5"></div><div class="panel" style="--i:6"></div><div class="panel" style="--i:7"></div>
+    </div>
+    <div class="nota" hidden>
+      <p><b>Mario:</b> Un viernes por la tarde, alguien rellena un formulario en la web de una empresa de placas solares: quiere instalarlas en su casa. El lunes, un comercial le llama, pero esa persona ya ha contratado con otra empresa. La empresa pagó por conseguir ese contacto y lo perdió por no contestar a tiempo. Somos Paúl, David y Mario, y os presentamos SolarIA: para que ningún contacto se enfríe.</p>
+      <p class="accion">Idea que debe quedar: un contacto que se enfría es una venta perdida.</p>
+    </div>
+  </section>
+
+  <!-- ================= 2 · PROBLEMA (Mario · 0:35 · 45 s) ================= -->
+  <section class="diapo" data-titulo="2 · El problema" data-inicio="35" data-quien="Mario" data-bloque="2. Problema · 0:35 · 45 s">
+    <p class="eyebrow entra">El problema</p>
+    <div class="cifras">
+      <div class="cifra entra" style="--d:.15"><b data-contar="600">600</b><span>contactos al año</span></div>
+      <div class="cifra entra" style="--d:.3"><b data-contar="8">8</b><span>comerciales, cada uno con su Excel</span></div>
+    </div>
+    <div class="tres">
+      <div class="tarjeta paso">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="16" height="12" rx="2"/><path d="M2 7l8 5 8-5"/><circle cx="18.5" cy="17.5" r="4.5" fill="#0f172a"/><path d="M18.5 15.5v2l1.3 1"/></svg>
+        <h3>Sin respuesta</h3><p>Se paga por conseguir el contacto y se pierde por tardar</p>
+      </div>
+      <div class="tarjeta paso">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M4 12h16M4 18h7"/><path d="M18 4l2 2-2 2M20 16l-2 2 2 2"/></svg>
+        <h3>A quién llamar primero</h3><p>Quien va a comprar espera igual que quien solo mira</p>
+      </div>
+      <div class="tarjeta paso">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        <h3>El Excel de cada uno</h3><p>Si un comercial falta, su historial se va con él</p>
+      </div>
+    </div>
+    <div class="nota" hidden>
+      <p><b>Mario:</b> Nuestro cliente es una empresa de placas solares con ocho comerciales y unos seiscientos contactos al año. El problema, en dos frases. <b>Le entran contactos de sobra, pero muchos se enfrían antes de que nadie los atienda bien. Y cada comercial trabaja con su Excel y empieza por donde le parece, así que quien estaba a punto de comprar espera igual que quien solo mira.</b> De los cinco problemas del reto, hemos elegido tres: los contactos sin respuesta, no saber a quién llamar primero y el Excel de cada uno.</p>
+      <p class="accion">Las dos frases en negrita son las que evalúa el jurado: decidlas despacio. Pulsa → para ir sacando las tres tarjetas mientras las nombras.</p>
+    </div>
+  </section>
+
+  <!-- ================= 3 · SOLUCIÓN (Mario · 1:20 · 30 s) ================= -->
+  <section class="diapo" data-titulo="3 · La solución" data-inicio="80" data-quien="Mario" data-bloque="3. Solución · 1:20 · 30 s">
+    <p class="eyebrow entra">La solución en tres pasos</p>
+    <h2 class="entra" style="--d:.1">Avisa, puntúa y prepara la respuesta.<br><span class="sol">Una persona confirma.</span></h2>
+    <div class="flujo">
+      <div class="chispa"></div>
+      <div class="nodo entra" style="--d:.3"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>Formulario</h3><small style="--c:#94a3b8">Entra el contacto</small></div>
+      <div class="nodo entra" style="--d:.45; --c:var(--ia)"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Clasificador</h3><small>IA lee</small></div>
+      <div class="nodo entra" style="--d:.6; --c:var(--reglas)"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Puntuación</h3><small>Reglas</small></div>
+      <div class="nodo entra" style="--d:.75; --c:var(--ia)"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></div><h3>Redactor</h3><small>IA redacta</small></div>
+      <div class="nodo entra" style="--d:.9"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></div><h3>Cola</h3><small style="--c:#94a3b8">Con motivos</small></div>
+      <div class="nodo entra" style="--d:1.05; --c:var(--persona)"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><h3>Persona</h3><small>Confirma</small></div>
+    </div>
+    <div class="leyenda entra" style="--d:1.3">
+      <span><i style="background:var(--ia)"></i>IA</span><span><i style="background:var(--reglas)"></i>Reglas</span><span><i style="background:var(--persona)"></i>Persona</span>
+      <span style="margin-left:auto;color:var(--suave)">Empresa, datos y envíos simulados</span>
+    </div>
+    <div class="nota" hidden>
+      <p><b>Mario:</b> SolarIA es una web para los comerciales. Cuando entra un contacto, avisa al cliente de que lo hemos recibido, calcula lo cerca que está de comprar y deja preparada la respuesta. Todo termina en una lista: arriba, a quién llamar primero, con sus motivos. Y una persona confirma cada respuesta. Empresa, datos y envíos son simulados. David os lo enseña.</p>
+      <p class="accion">Sugerencia del guion: si queréis equilibrar quién habla, este bloque lo puede decir David y acabar con «Os lo enseñamos».</p>
+    </div>
+  </section>
+
+  <!-- ================= 4 · DEMO (David maneja · 1:50 · 4 min 20 s) ================= -->
+  <section class="diapo demo" data-titulo="4 · Demo en directo" data-inicio="110" data-quien="David maneja; Paúl y Mario explican" data-bloque="4. Demo en directo · 1:50 · 4 min 20 s">
+    <span class="directo entra"><i></i>EN DIRECTO</span>
+    <h1 class="entra" style="--d:.15">Demo</h1>
+    <div class="problemas">
+      <div class="entra" style="--d:.35"><b>1</b>Contactos sin respuesta</div>
+      <div class="entra" style="--d:.5"><b>2</b>A quién llamar primero</div>
+      <div class="entra" style="--d:.65"><b>3</b>El Excel de cada uno</div>
+    </div>
+    <svg class="casa entra" style="--d:.4" viewBox="0 0 470 330" aria-hidden="true">
+      <path d="M50 170L235 40l185 130z" fill="#1e293b" stroke="#475569" stroke-width="8" stroke-linejoin="round"/>
+      <g fill="#f59e0b"><rect x="200" y="85" width="32" height="22" rx="3"/><rect x="238" y="85" width="32" height="22" rx="3"/></g>
+      <g fill="#fbbf24"><rect x="145" y="120" width="40" height="26" rx="3"/><rect x="191" y="120" width="40" height="26" rx="3"/><rect x="237" y="120" width="40" height="26" rx="3"/><rect x="283" y="120" width="40" height="26" rx="3" fill="#334155"/></g>
+      <rect x="85" y="170" width="300" height="150" rx="6" fill="#1e293b" stroke="#475569" stroke-width="4"/>
+      <rect x="205" y="235" width="60" height="85" rx="4" fill="#0f172a"/>
+      <rect x="115" y="200" width="60" height="48" rx="4" fill="#fbbf24" opacity=".8"/><rect x="295" y="200" width="60" height="48" rx="4" fill="#fbbf24" opacity=".35"/>
+    </svg>
+    <div class="nota" hidden>
+      <p class="accion">Pantalla de espera mientras David abre la aplicación (pestaña del puerto 8000). Control del cronómetro: a la 1:50 estáis abriendo la app; a las 6:10 la cerráis y volvéis a la diapositiva 5.</p>
+      <p><b>1 · Portada (1:50 · 15 s) · David:</b> «Esto es lo que ve un comercial al abrir SolarIA. Cada panel encendido es un contacto caliente en la cola: ahora, dos de ocho. Bajamos a la cola.»</p>
+      <p><b>2 · La cola (2:05 · 35 s) · David:</b> «Arriba, quien está más cerca de comprar: Lucía Campos, casa unifamiliar, quiere instalar este mes y pide visita. Setenta y cinco puntos, cada uno con su motivo.» <b>Paúl:</b> «Esto no lo calcula la IA: son reglas que se pueden explicar. Y los avisos rojos: la granja lleva treinta horas sin respuesta y Rosa, tres días. Nadie espera en silencio.»</p>
+      <p><b>3 · Contacto nuevo (2:40 · 75 s):</b> + Nuevo contacto → pegar a Carmen Lasa → Guardar. <b>Paúl:</b> «Al guardar, el contacto queda a salvo con su aviso de recibido. Después, el agente Clasificador lee el mensaje con Gemini y las reglas calculan la puntuación.» … «La IA ha leído; las reglas han puntuado. Y este borrador lo ha escrito otro agente: el comercial lo revisa y lo confirma.» <b>David:</b> «Confirmado, el envío es simulado, y Carmen sale de la cola.»</p>
+      <p><b>4 · Traspaso (3:55 · 50 s):</b> Marta Ruiz → Reasignar a Elena Paz. <b>Mario:</b> «Imaginad que Lucía Vera no puede seguir con ella. Antes, su historial se iba con su Excel.» <b>Paúl:</b> «La app propone a Elena, que tiene menos casos abiertos: otra regla, no la IA. Una persona confirma y el agente Traspaso resume el historial en cinco líneas.» <b>David:</b> «Elena abre la ficha y sabe qué quiere Marta y qué falta, sin preguntar a nadie.»</p>
+      <p><b>5 · Fallo de la IA (4:45 · 60 s) · Paúl</b>, en el puerto 8001 con Pedro Gil: «Esta copia tiene una clave de IA falsa, para provocar el fallo. El contacto está guardado; la puntuación es provisional y el borrador es la plantilla fija. Y lo dice claro.» Cambiar 8001 por 8000 → Reintentar IA: «Ahora sí: clasificado y con borrador. No se ha perdido nada, y el fallo queda registrado.»</p>
+      <p><b>6 · La oficina (5:45 · 15 s) · David:</b> «Y esta es la oficina de nuestros tres agentes. Cada sala se enciende con lo que el agente ha hecho de verdad, leído de los registros: no es una animación.»</p>
+      <p class="accion">Si algo no responde en 10 s, David dice «pasamos al vídeo».</p>
+    </div>
+  </section>
+
+  <!-- ================= 5 · DÓNDE SÍ Y DÓNDE NO USAMOS IA (Paúl · 6:10 · 55 s) ================= -->
+  <section class="diapo" data-titulo="5 · Dónde sí y dónde no usamos IA" data-inicio="370" data-quien="Paúl" data-bloque="5. Dónde sí y dónde no usamos IA · 6:10 · 55 s">
+    <p class="eyebrow entra">Dónde sí y dónde no usamos IA</p>
+    <div class="columnas">
+      <div class="col entra" style="--d:.15; --c:var(--ia)">
+        <h3>Con IA <span style="font-size:24px;color:var(--suave);font-weight:600">· 3 agentes, una tarea cada uno</span></h3>
+        <ul>
+          <li>Leer el mensaje y sacar los datos <em>Clasificador</em></li>
+          <li>Redactar el borrador de respuesta <em>Redactor</em></li>
+          <li>Resumir el historial al cambiar de comercial <em>Traspaso</em></li>
+        </ul>
+      </div>
+      <div class="col entra" style="--d:.35; --c:var(--reglas)">
+        <h3>Sin IA</h3>
+        <ul>
+          <li>La puntuación <em>reglas que se explican</em></li>
+          <li>El aviso de 24 h <em>una cuenta</em></li>
+          <li>El envío y el traspaso <em>los confirma una persona</em></li>
+        </ul>
+      </div>
+    </div>
+    <div class="si-falla paso">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+      <span><b>Si falla:</b> plantilla fija y aviso en pantalla. Y un borrador con un precio o una fecha que no están en los datos, se rechaza.</span>
+    </div>
+    <div class="nota" hidden>
+      <p class="accion">Al cerrar la aplicación, esta diapositiva es lo primero que se ve.</p>
+      <p><b>Paúl:</b> Ahora, dónde entra la IA. En tres sitios, con tres ayudantes que llamamos agentes, cada uno con una sola tarea: leer el mensaje del cliente y sacar sus datos, redactar el borrador de respuesta y resumir el historial cuando un cliente pasa de un comercial a otro. Y hay tres cosas donde decidimos no usarla: la puntuación, que son reglas que se pueden explicar; el aviso de las 24 horas, que es una cuenta; y el envío, que lo confirma una persona. <span class="accion">(→ aparece «Si falla»)</span> Además, si un borrador trae un precio o una fecha que no están en los datos, se rechaza.</p>
+    </div>
+  </section>
+
+  <!-- ================= 6 · QUÉ GANA EL CLIENTE (Mario · 7:05 · 50 s) ================= -->
+  <section class="diapo" data-titulo="6 · Qué gana el cliente" data-inicio="425" data-quien="Mario" data-bloque="6. Qué gana el cliente y qué no hace · 7:05 · 50 s">
+    <p class="eyebrow entra">Qué gana el cliente y qué no hace</p>
+    <div class="gana">
+      <div>
+        <div class="objetivos">
+          <div class="objetivo entra" style="--d:.15"><b><span data-contar="95">95</span>%</b><span>o más, con primera respuesta<br>en menos de 1 hora</span></div>
+          <div class="objetivo entra" style="--d:.35"><b data-contar="0">0</b><span>contactos sin atender<br>pasadas 24 horas</span></div>
+          <div class="objetivo entra" style="--d:.55"><b>+<span data-contar="80">80</span>%</b><span>de las primeras llamadas del día,<br>a contactos calientes</span></div>
+        </div>
+        <p class="aviso entra" style="--d:.75">Objetivos nuestros, no datos reales. La app ya guarda cuándo entra y cuándo se responde cada contacto.</p>
+      </div>
+      <div class="todavia paso">
+        <h3>Todavía no hace</h3>
+        <ul><li>Envíos reales</li><li>Usuarios y permisos</li><li>Horas en horario de España</li></ul>
+      </div>
+    </div>
+    <div class="nota" hidden>
+      <p><b>Mario:</b> ¿Qué gana el cliente? Tres cosas que se pueden medir. Que al menos el 95 % de los contactos tenga una primera respuesta en menos de una hora. Que ninguno pase de 24 horas sin atender. Y que más de 8 de cada 10 primeras llamadas del día sean a contactos calientes. Son objetivos nuestros, no datos reales. La aplicación ya guarda cuándo entra cada contacto y cuándo se responde; falta la pantalla que lo calcule. <span class="accion">(→ aparece «Todavía no hace»)</span> Y lo que no hace todavía: no envía nada de verdad, no tiene usuarios ni permisos, y las horas salen con una hora menos que en España.</p>
+      <p class="accion">Si vais tarde, recortad las dos últimas frases (15 s).</p>
+    </div>
+  </section>
+
+  <!-- ================= 7 · EQUIPO + 8 · CIERRE (7:55 · 60 s / 8:55 · 35 s) ================= -->
+  <section class="diapo" data-titulo="7 · Equipo y cierre" data-inicio="475" data-quien="Mario, David y Paúl · cierre: Mario" data-bloque="7. Equipo y cómo trabajamos · 7:55 · 60 s  →  8. Cierre · 8:55 · 35 s">
+    <p class="eyebrow entra">Equipo y cómo lo hemos hecho</p>
+    <div class="personas">
+      <div class="persona entra" style="--d:.15"><div class="inicial">MC</div><div><h3>Mario Cano</h3><p>Producto, calidad<br>y despliegue</p></div></div>
+      <div class="persona entra" style="--d:.3"><div class="inicial">DG</div><div><h3>David Guillera</h3><p>Frontend<br>y diseño</p></div></div>
+      <div class="persona entra" style="--d:.45"><div class="inicial">PC</div><div><h3>Paúl Cebrián</h3><p>Backend, datos<br>e IA</p></div></div>
+    </div>
+    <div class="camino entra" style="--d:.65">
+      <span>Tarea</span><i>→</i><span>Rama</span><i>→</i><span>PR</span><i>→</i><span>Pruebas</span><i>→</i><span>Revisión de otra persona</span>
+    </div>
+    <div class="sellos entra" style="--d:.85">
+      <span class="sello">Claude Code con un <b>CLAUDE.md</b> de <b>18 reglas</b></span>
+      <span class="sello"><b>98</b> pruebas automáticas en cada cambio</span>
+    </div>
+    <div class="cierre paso">
+      <div>
+        <div class="lema"><span><b>La IA</b> lee y redacta</span><span><b>Las reglas</b> priorizan</span><span><b>Las personas</b> deciden</span></div>
+        <h1>¿Lo <span class="sol">compraríais</span>?</h1>
+      </div>
+    </div>
+    <div class="nota" hidden>
+      <p><b>Mario:</b> Yo soy Mario, producto y calidad: que lo que hacemos tenga sentido para el cliente y que funcione, con diez casos de prueba hechos a mano.</p>
+      <p><b>David:</b> Yo soy David, frontend y diseño: las pantallas, la portada, la cola, la ficha y la oficina de los agentes.</p>
+      <p><b>Paúl:</b> Y yo soy Paúl, backend, datos e IA: los tres agentes y las reglas de puntuación.</p>
+      <p><b>Mario:</b> Hemos programado con Claude Code y revisado todo lo que generaba. Hay un fichero de reglas, el CLAUDE.md, con 18 reglas que la IA también tiene que cumplir. Nada va directo a la versión principal: cada cambio lo revisa otra persona, apuntamos qué hizo la IA y qué corregimos, y 98 pruebas automáticas se ejecutan solas.</p>
+      <p class="accion">8:55 · Pulsa → para el cierre.</p>
+      <p><b>Mario:</b> Para terminar, tres ideas. Un contacto con interés no se queda sin respuesta. Se llama primero a quien está más cerca de comprar, y se sabe por qué. Y nada sale sin que una persona lo confirme. La IA lee y redacta; las reglas priorizan; las personas deciden. Si fuerais la empresa de las placas solares, ¿lo compraríais? Os escuchamos.</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- Interfaz -->
+<div id="progreso"></div>
+<div id="crono" title="Cronómetro (T arranca/pausa, R a cero)">0:00</div>
+<div id="ui">
+  <button id="b-ant" title="Anterior (←)">←</button>
+  <span id="numero">1 / 7</span>
+  <button id="b-sig" title="Siguiente (→)">→</button>
+  <button id="b-notas" title="Notas (N)">Notas</button>
+  <button id="b-pres" title="Ventana del presentador (P)">Presentador</button>
+  <button id="b-pant" title="Pantalla completa (F)">⛶</button>
+</div>
+<div id="notas"><div class="nota-cab" id="notas-cab"></div><div id="notas-cuerpo"></div></div>
+
+<!-- Ventana del presentador -->
+<div id="panel-pres">
+  <div>
+    <div class="pres-reloj" id="p-reloj">0:00</div>
+    <div class="pres-info" id="p-info"></div>
+    <div class="pres-info" id="p-control">Controles: 1:50 abrir la app · 6:10 volver a la diapositiva 5 · 8:55 cierre</div>
+    <div class="pres-control">
+      <button data-accion="ant">← Anterior</button><button data-accion="sig">Siguiente →</button>
+      <button data-accion="crono">▶ / ❚❚ Cronómetro</button><button data-accion="cero">Poner a 0</button>
+    </div>
+    <div class="pres-sig"><small>Ahora</small><span id="p-ahora"></span></div>
+    <div class="pres-sig"><small>Siguiente</small><span id="p-sig"></span></div>
+  </div>
+  <div class="pres-notas" id="p-notas"></div>
+</div>
+
+<script>
+/* =====================================================================
+   Lógica de la presentación. Todo vive en este fichero: no hace falta internet.
+   ===================================================================== */
+const diapos = [...document.querySelectorAll(".diapo")];
+const esPresentador = location.hash.startsWith("#presentador");
+let actual = 0;
+
+/* --- Escalar el escenario 1600×900 al tamaño de la ventana --- */
+function escalar() {
+  const e = Math.min(innerWidth / 1600, innerHeight / 900);
+  document.documentElement.style.setProperty("--escala", e);
+}
+addEventListener("resize", escalar); escalar();
+
+/* --- Contador animado: los números suben desde 0 al entrar en la diapositiva --- */
+function contar(diapo) {
+  diapo.querySelectorAll("[data-contar]").forEach(el => {
+    const fin = +el.dataset.contar, t0 = performance.now(), dur = 1300;
+    if (fin === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fin; return; }
+    (function paso(t) {
+      const p = Math.min(1, (t - t0) / dur), suave = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(fin * suave);
+      if (p < 1) requestAnimationFrame(paso);
+    })(t0);
+  });
+}
+
+/* --- Mostrar una diapositiva --- */
+function ir(n, desdeFuera) {
+  n = Math.max(0, Math.min(diapos.length - 1, n));
+  const cambia = n !== actual || !diapos[n].classList.contains("activa");
+  diapos.forEach((d, i) => d.classList.toggle("activa", i === n));
+  if (cambia) {
+    // Al entrar en una diapositiva, sus pasos empiezan ocultos y las animaciones se reinician
+    diapos[n].querySelectorAll(".paso").forEach(p => p.classList.remove("visto"));
+    diapos[n].querySelectorAll(".entra").forEach(el => { el.style.animation = "none"; el.offsetWidth; el.style.animation = ""; });
+    contar(diapos[n]);
+  }
+  actual = n;
+  history.replaceState(null, "", esPresentador ? "#presentador-" + (n + 1) : "#" + (n + 1));
+  document.getElementById("numero").textContent = (n + 1) + " / " + diapos.length;
+  document.getElementById("progreso").style.width = ((n + 1) / diapos.length * 100) + "%";
+  pintarNotas(); pintarPresentador();
+  if (!desdeFuera) avisar({ tipo: "ir", n, pasos: pasosVistos() });
+}
+const pasosVistos = () => diapos[actual].querySelectorAll(".paso.visto").length;
+function ponerPasos(k) { diapos[actual].querySelectorAll(".paso").forEach((p, i) => p.classList.toggle("visto", i < k)); }
+
+/* Siguiente: primero saca los pasos pendientes de esta diapositiva; luego avanza */
+function siguiente() {
+  const pendiente = diapos[actual].querySelector(".paso:not(.visto)");
+  if (pendiente) { pendiente.classList.add("visto"); avisar({ tipo: "ir", n: actual, pasos: pasosVistos() }); pintarPresentador(); }
+  else ir(actual + 1);
+}
+function anterior() {
+  const vistos = diapos[actual].querySelectorAll(".paso.visto");
+  if (vistos.length) { vistos[vistos.length - 1].classList.remove("visto"); avisar({ tipo: "ir", n: actual, pasos: pasosVistos() }); pintarPresentador(); }
+  else { ir(actual - 1); ponerPasos(99); avisar({ tipo: "ir", n: actual, pasos: pasosVistos() }); }
+}
+
+/* --- Notas del orador --- */
+function pintarNotas() {
+  const d = diapos[actual];
+  document.getElementById("notas-cab").textContent = d.dataset.bloque + " · habla: " + d.dataset.quien;
+  document.getElementById("notas-cuerpo").innerHTML = d.querySelector(".nota").innerHTML;
+}
+
+/* --- Cronómetro (10 minutos; avisa si vas tarde respecto al guion) --- */
+let cronoInicio = null, cronoAcum = 0;
+const segundos = () => Math.floor((cronoAcum + (cronoInicio ? Date.now() - cronoInicio : 0)) / 1000);
+const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function alternarCrono(desdeFuera) {
+  if (cronoInicio) { cronoAcum += Date.now() - cronoInicio; cronoInicio = null; } else cronoInicio = Date.now();
+  document.getElementById("crono").classList.add("ver");
+  if (!desdeFuera) avisar({ tipo: "crono", acum: cronoAcum, inicio: cronoInicio });
+}
+function ceroCrono(desdeFuera) {
+  cronoInicio = null; cronoAcum = 0;
+  if (!desdeFuera) avisar({ tipo: "crono", acum: 0, inicio: null });
+}
+function finDeDiapo() { const sig = diapos[actual + 1]; return sig ? +sig.dataset.inicio : 570; } // 9:30 = fin del guion
+setInterval(() => {
+  const s = segundos(), tarde = s > finDeDiapo();
+  const c = document.getElementById("crono");
+  c.textContent = mmss(s) + (cronoInicio ? "" : "  ❚❚");
+  c.classList.toggle("tarde", tarde);
+  const r = document.getElementById("p-reloj"); r.textContent = mmss(s); r.classList.toggle("tarde", tarde);
+  document.getElementById("p-info").textContent = (cronoInicio ? "En marcha" : "En pausa") +
+    " · esta diapositiva debería acabar a las " + mmss(finDeDiapo()) + (tarde ? " · VAS TARDE" : "");
+}, 250);
+
+/* --- Ventana del presentador: se comunica con la principal con postMessage (funciona también abriendo el fichero en local) --- */
+let otra = null;
+function avisar(msg) { try { if (otra && !otra.closed) otra.postMessage(msg, "*"); } catch (e) {} }
+addEventListener("message", ev => {
+  const m = ev.data || {};
+  if (!otra && ev.source) otra = ev.source;
+  if (m.tipo === "ir") { ir(m.n, true); ponerPasos(m.pasos); pintarPresentador(); }
+  if (m.tipo === "crono") { cronoAcum = m.acum; cronoInicio = m.inicio; document.getElementById("crono").classList.add("ver"); }
+  if (m.tipo === "hola") avisar({ tipo: "ir", n: actual, pasos: pasosVistos() }), avisar({ tipo: "crono", acum: cronoAcum, inicio: cronoInicio });
+  if (m.tipo === "mando") ({ sig: siguiente, ant: anterior, crono: alternarCrono, cero: ceroCrono })[m.accion]();
+});
+function abrirPresentador() {
+  otra = window.open(location.href.split("#")[0] + "#presentador-" + (actual + 1), "solaria-presentador", "width=1100,height=750");
+}
+function pintarPresentador() {
+  if (!esPresentador) return;
+  const d = diapos[actual], sig = diapos[actual + 1];
+  const quedan = d.querySelectorAll(".paso:not(.visto)").length;
+  document.getElementById("p-ahora").textContent = d.dataset.titulo + " — " + d.dataset.quien + (quedan ? " · quedan " + quedan + " paso(s) con →" : "");
+  document.getElementById("p-sig").textContent = sig ? sig.dataset.titulo + " — " + sig.dataset.quien : "Fin · 2 minutos de preguntas";
+  document.getElementById("p-notas").innerHTML = "<div class='nota-cab'>" + d.dataset.bloque + "</div>" + d.querySelector(".nota").innerHTML;
+}
+if (esPresentador) {
+  document.body.classList.add("presentador");
+  otra = window.opener;
+  document.querySelectorAll("#panel-pres [data-accion]").forEach(b => b.onclick = () => {
+    const a = b.dataset.accion;
+    if (a === "sig") siguiente(); if (a === "ant") anterior(); if (a === "crono") alternarCrono(); if (a === "cero") ceroCrono();
+  });
+  avisar({ tipo: "hola" });
+}
+
+/* --- Pantalla completa y vista general --- */
+function pantallaCompleta() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+function general() { document.body.classList.toggle("general"); }
+diapos.forEach((d, i) => d.addEventListener("click", () => { if (document.body.classList.contains("general")) { general(); ir(i); } }));
+
+/* --- Teclado, botones, ratón y gestos --- */
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); siguiente(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); anterior(); }
+  else if (k === "Home") ir(0); else if (k === "End") ir(diapos.length - 1);
+  else if (/^[1-9]$/.test(k) && +k <= diapos.length) ir(+k - 1);
+  else if (k === "f" || k === "F") pantallaCompleta();
+  else if (k === "n" || k === "N") document.getElementById("notas").classList.toggle("ver");
+  else if (k === "p" || k === "P") abrirPresentador();
+  else if (k === "t" || k === "T") alternarCrono();
+  else if (k === "r" || k === "R") ceroCrono();
+  else if (k === "o" || k === "O" || k === "Escape") { if (k !== "Escape" || document.body.classList.contains("general")) general(); }
+});
+document.getElementById("b-sig").onclick = siguiente;
+document.getElementById("b-ant").onclick = anterior;
+document.getElementById("b-notas").onclick = () => document.getElementById("notas").classList.toggle("ver");
+document.getElementById("b-pres").onclick = abrirPresentador;
+document.getElementById("b-pant").onclick = pantallaCompleta;
+let x0 = null;
+addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });
+addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) dx < 0 ? siguiente() : anterior(); x0 = null; });
+
+/* --- Arranque: abre la diapositiva que diga la dirección (#3) o la primera --- */
+const inicial = parseInt((location.hash.match(/\d+/) || [1])[0], 10) - 1;
+ir(isNaN(inicial) ? 0 : inicial, esPresentador);
+</script>
+</body>
+</html>
