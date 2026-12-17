@@ -79,6 +79,17 @@
     .par1 { transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -3px)); }
     .par2 { transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -5px)); }
     .par3 { transform: translate(calc(var(--mx, 0) * -26px), calc(var(--my, 0) * -8px)); }
+    /* Recorrido de la ficha: la línea se llena y el paso siguiente respira */
+    @keyframes llena-linea { from { width: 0; } to { width: 100%; } }
+    @keyframes aparece { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes aro { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.45); } 50% { box-shadow: 0 0 0 7px rgba(245,158,11,0); } }
+    .llena-linea { width: 0; animation: llena-linea .6s ease-out forwards; }
+    .paso-sig { animation: aro 2.2s ease-in-out infinite; }
+    /* Campo de paneles de la portada: encendido = proporción de contactos calientes */
+    @keyframes late { 0%, 100% { filter: brightness(1.35) drop-shadow(0 0 5px rgba(251,191,36,.9)); } 50% { filter: brightness(1.7) drop-shadow(0 0 10px rgba(251,191,36,1)); } }
+    .panel-off { filter: brightness(.55) saturate(.7); }
+    .panel-on { animation: late 3.2s ease-in-out infinite; }
+    .dark .paso-sig { background: #0f172a; color: #fbbf24; }
     @media (prefers-reduced-motion: reduce) { .js .revela:not(.visible) { opacity: 1 !important; transform: none !important; } *, *::before, *::after { animation: none !important; transition: none !important; } }
     /* Accesibilidad: foco bien visible al navegar con el teclado */
     :where(a, button, input, select, textarea):focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
@@ -137,8 +148,8 @@
         <span>Solar<span class="text-sol-600">IA</span></span>
       </a>
       <nav class="flex items-center gap-2 text-sm font-semibold">
-        <a href="/" class="px-3 py-2 rounded-lg hover:bg-slate-100 {% if pagina == 'inicio' %}text-sol-700 bg-sol-50{% else %}text-slate-600{% endif %}"{% if pagina == 'inicio' %} aria-current="page"{% endif %}>Cola de llamadas</a>
-        <a href="/contactos/nuevo" class="px-4 py-2 rounded-lg bg-sol-500 text-white shadow-sm hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2">+ Nuevo contacto</a>
+        <a href="/" class="whitespace-nowrap px-3 py-2 rounded-lg hover:bg-slate-100 {% if pagina == 'inicio' %}text-sol-700 bg-sol-50{% else %}text-slate-600{% endif %}"{% if pagina == 'inicio' %} aria-current="page"{% endif %}>Cola<span class="hidden sm:inline"> de llamadas</span></a>
+        <a href="/contactos/nuevo" class="whitespace-nowrap px-4 py-2 rounded-lg bg-sol-500 text-white shadow-sm hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2">+ Nuevo<span class="hidden sm:inline"> contacto</span></a>
         <!-- Interruptor de modo claro / oscuro (se recuerda la elección) -->
         <button type="button" id="tema" aria-pressed="false" aria-label="Activar el modo oscuro" title="Modo claro / oscuro" class="ml-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100">
           <svg class="h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>

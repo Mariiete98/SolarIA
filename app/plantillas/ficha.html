@@ -58,6 +58,45 @@
   </div>
 </section>
 
+{# RECORRIDO: cada paso se enciende solo si de verdad consta (historial o clasificación). Nada simulado. #}
+{% set acuse = c.interacciones | selectattr("tipo", "equalto", "acuse") | first %}
+{% set enviada = c.interacciones | selectattr("tipo", "equalto", "respuesta_enviada") | first %}
+{% set traspaso = c.interacciones | selectattr("tipo", "equalto", "traspaso") | first %}
+{% set pasos = [
+  {"t": "Llegó", "ok": true, "f": c.creado_en},
+  {"t": "Acuse enviado", "ok": acuse is defined, "f": acuse.creado_en if acuse else none},
+  {"t": "Clasificado por la IA", "ok": c.clasificado_por == "ia", "f": none},
+  {"t": "Respondido", "ok": enviada is defined, "f": enviada.creado_en if enviada else none},
+  {"t": "Traspasado", "ok": traspaso is defined, "f": traspaso.creado_en if traspaso else none}] %}
+{% set siguiente = pasos | rejectattr("ok") | first %}
+<nav class="revela mt-6 rounded-2xl bg-white px-5 py-5 shadow-sm ring-1 ring-slate-200" aria-label="Recorrido del contacto">
+  <ol class="grid gap-4 sm:grid-cols-5 sm:gap-0">
+    {% for p in pasos %}
+    <li class="relative flex items-center gap-3 sm:flex-col sm:gap-2 sm:text-center">
+      {% if not loop.last %}
+      <span class="absolute left-1/2 top-[1.125rem] hidden h-0.5 w-full bg-slate-200 sm:block" aria-hidden="true">
+        {% if pasos[loop.index].ok %}<span class="llena-linea block h-full bg-sol-500" style="animation-delay: {{ loop.index0 * 180 + 300 }}ms"></span>{% endif %}
+      </span>
+      {% endif %}
+      <span class="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ring-4 ring-white
+        {% if p.ok %}bg-sol-500 text-white{% elif p is sameas siguiente %}paso-sig bg-white text-sol-700 ring-offset-0 border-2 border-sol-400{% else %}bg-slate-100 text-slate-400{% endif %}"
+        {% if p.ok %}style="animation: aparece .5s {{ loop.index0 * 180 }}ms both"{% endif %}>
+        {% if p.ok %}<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ loop.index }}{% endif %}
+      </span>
+      <span class="min-w-0">
+        <span class="block text-sm font-bold {{ 'text-slate-900' if p.ok else 'text-slate-400' }}">{{ p.t }}</span>
+        <span class="block text-xs text-slate-500">
+          {% if p.ok and p.f %}<time data-desde="{{ p.f.isoformat() }}Z">{{ p.f.strftime("%d/%m %H:%M") }}</time>
+          {% elif p.ok %}Hecho
+          {% elif p is sameas siguiente %}Siguiente paso
+          {% else %}Pendiente{% endif %}
+        </span>
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+
 <div class="mt-6 grid gap-6 lg:grid-cols-3">
 
   <!-- COLUMNA PRINCIPAL: primera respuesta e historial -->

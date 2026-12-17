@@ -14,6 +14,8 @@
 {% set calientes = cola | selectattr("temperatura", "equalto", "caliente") | list | length %}
 {% set sin_asignar = cola | rejectattr("comercial") | list | length %}
 {% set atrasados = cola | selectattr("sin_responder") | list | length %}
+{# Paneles encendidos del campo (de 78): proporción real de contactos calientes en la cola #}
+{% set paneles_on = ((calientes / cola | length) * 78) | round | int if cola else 0 %}
 
 <!-- PORTADA: ocupa toda la pantalla (de borde a borde) con la escena de fondo. Al abrir la página:
      sale el sol, el campo de paneles asciende y el texto aparece en cadena (clase "entra" con retraso). -->
@@ -42,6 +44,7 @@
   <a href="#oficina" class="entra absolute bottom-5 left-1/2 z-10 -translate-x-1/2 text-white/80 hover:text-white" style="animation-delay: 1.8s" aria-label="Bajar a la cola de llamadas">
     <svg class="rebote h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
   </a>
+  {% if cola %}<p class="absolute bottom-4 left-5 z-10 hidden text-xs text-white/80 sm:block">⚡ Campo encendido: {{ calientes }} de {{ cola | length }} contactos calientes</p>{% endif %}
   <p id="hora-cielo" class="absolute bottom-4 right-5 z-10 text-xs text-white/70"></p>
 </section>
 

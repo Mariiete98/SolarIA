@@ -70,3 +70,20 @@ def test_toda_la_tarjeta_de_la_cola_es_pulsable():
     # El enlace del nombre se estira (after:inset-0) sobre la tarjeta, que es "relative"
     assert "after:inset-0" in html and "group relative" in html
     assert html.count('href="/contactos/1"') == 1  # sigue habiendo un único enlace por contacto
+
+
+def test_el_recorrido_de_la_ficha_solo_enciende_lo_que_ha_pasado():
+    # Contacto recién creado: llegó y tiene acuse; no está respondido ni traspasado
+    ficha = cliente.post("/contactos", data=DATOS).text
+    assert 'aria-label="Recorrido del contacto"' in ficha
+    assert ficha.count("llena-linea block") <= 1  # como mucho la línea Llegó → Acuse
+    assert "Siguiente paso" in ficha or "Hecho" in ficha
+    assert "Traspasado" in ficha and "Pendiente" in ficha
+
+
+def test_el_campo_de_paneles_se_enciende_segun_los_contactos_calientes():
+    inicio = cliente.get("/").text
+    assert inicio.count("panel-on") + inicio.count("panel-off") >= 78
+    # Sin ningún contacto caliente no puede haber paneles encendidos
+    if "Campo encendido: 0 de" in inicio:
+        assert 'class="panel-on"' not in inicio

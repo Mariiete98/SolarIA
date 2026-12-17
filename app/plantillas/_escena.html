@@ -58,9 +58,13 @@
     <g class="par par3"><path d="M-40 330 Q200 280 420 318 T820 300 T1260 316 V430 H-40Z" fill="#0b1b33"/></g>
     <g class="par par3">
       <rect y="288" width="1200" height="140" fill="#07111f"/>
+      {# 78 paneles. Se encienden tantos como proporción de contactos calientes hay en la cola
+         (dato real, lo calcula inicio.html en "paneles_on"). Se reparten por todo el campo. #}
+      {% set total = 78 %}
       {% for s, y in [(0.5, 292), (0.75, 326), (1.05, 362)] %}{% set r = loop.index0 %}
       {% for c in range(-2, 24) %}
-      <use href="#pan" transform="translate({{ c * 112 * s - r * 30 }} {{ y }}) scale({{ s }}) skewX(-18)"/>
+      {% set n = r * 26 + loop.index0 %}
+      <use href="#pan" class="{{ 'panel-on' if ((n * 29) % total) < (paneles_on or 0) else 'panel-off' }}" style="animation-delay: -{{ (n * 7) % 30 / 10 }}s" transform="translate({{ c * 112 * s - r * 30 }} {{ y }}) scale({{ s }}) skewX(-18)"/>
       {% endfor %}{% endfor %}
     </g>
   </g></g>
