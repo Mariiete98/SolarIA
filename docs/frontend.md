@@ -30,17 +30,17 @@ Están en `app/plantillas/`. Las que empiezan por `_` son piezas pequeñas que s
 |---|---|
 | `base.html` | Esqueleto común: cabecera, aviso de simulación, pie, estilos de animación y los pocos scripts. Todas las páginas lo heredan |
 | `inicio.html`, `nuevo_contacto.html`, `ficha.html` | Las tres pantallas |
-| `_escena.html` | La escena de la portada: cielo, sol/luna, nubes, colinas y paneles |
+| `_escena.html` | La escena de la portada: cielo, sol, nubes, colinas y paneles que se inclinan hacia el sol |
+| `_casa3d.html` | La casa 3D de la portada (Three.js por CDN; solo en pantallas anchas) |
 | `_anillo.html` | El anillo de puntuación de cada contacto |
-| `_oficina.html` | El escritorio ilustrado de cada agente |
 | `_ilustracion.html` | Ilustración pequeña del sol y los paneles (formulario y cola vacía) |
 
 ## 4. Decisiones de diseño y por qué
 - **Marca:** ámbar "sol" para las acciones y azul noche para la portada. Se cambia en un solo sitio (`tailwind.config` de `base.html`).
 - **Temperatura con color:** caliente = rojo, templado = ámbar, frío = azul. Se ve a quién llamar sin leer. El color nunca va solo: siempre acompaña a una palabra.
 - **Anillo de puntuación:** el círculo se llena según los puntos. Los motivos que explican la puntuación van debajo, como pide la regla 1 (reglas explicables).
-- **Portada con cielo vivo:** la escena sigue la hora real del navegador (amanecer, día, atardecer, noche con luna y estrellas). Es decoración, pero da identidad al producto.
-- **Mini oficina:** cada agente tiene su escritorio. La pantalla del monitor refleja su **estado real**: verde con ✓, roja con ✕ o apagada ("z z z") si no está conectado.
+- **Portada con cielo vivo:** siempre de día. Al bajar con el scroll el sol avanza hasta el atardecer; la casa 3D y los paneles lo siguen. Los paneles dorados son la proporción real de contactos calientes.
+- **Mini oficina («Tu equipo de IA»):** panel oscuro con los 3 agentes en el orden en que trabajan. El aro del avatar es su **estado real** (verde, rojo o gris) y el texto cuenta cuándo fue su última tarea, leída de `ejecuciones_ia`. Nada simulado.
 - **Todo en español**, con estados de **vacío**, **error** y **carga** (el botón se bloquea y cambia de texto al enviar).
 
 ## 5. Reglas del CLAUDE.md y cómo se cumplen
