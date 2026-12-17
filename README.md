@@ -37,7 +37,7 @@ Los objetivos son supuestos nuestros, no datos reales.
 ## 2. El producto
 *Pendiente: capturas.*
 
-1. **Inicio:** una portada con el campo de paneles y la casa 3D (se encienden tantos paneles como contactos calientes hay en la cola), el estado de los tres agentes y la cola de a quién llamar.
+1. **Inicio:** una portada a pantalla completa con el campo de paneles (se encienden tantos como contactos calientes hay en la cola), la casa 3D y el sol que avanza con el scroll hasta el atardecer. Debajo, la **oficina en pixel art** con las tres salas de los agentes (Recepción, Despacho y Coordinación): cada sala se ilumina según el estado real de su agente y, si dos trabajaron casi a la vez, el mensajero entre ellas se anima. La franja de inicio muestra el estado resumido y un botón para abrir la oficina completa en una ventana. Más abajo, la cola de a quién llamar.
 2. **Nuevo contacto:** formulario de solicitud.
 3. **Ficha:** el recorrido del contacto, datos, historial, borrador y actividad de la IA.
 
@@ -88,6 +88,18 @@ URL desplegada: *Pendiente*.
 ## 4. Cómo está hecho
 Python, FastAPI, Jinja2 con HTMX, SQLAlchemy y pytest. La casa 3D de la portada usa Three.js desde un CDN: sin internet o sin WebGL no aparece y el resto de la portada sigue igual. Detalle del frontend y el diseño: [docs/frontend.md](docs/frontend.md).
 
+**Plantillas principales:**
+
+| Fichero | Qué hace |
+|---|---|
+| `inicio.html` | Portada, oficina en pixel art y cola de llamadas |
+| `nuevo_contacto.html` | Formulario de alta |
+| `ficha.html` | Recorrido del contacto, historial, borrador y actividad de la IA |
+| `_escena.html` | Cielo, sol con parallax de scroll, nubes y campo de paneles |
+| `_oficina.html` | Oficina virtual en pixel art: 3 salas con estado real de cada agente, conexiones animadas y ventana a pantalla completa |
+| `_casa3d.html` | Casa 3D con Three.js (solo en pantallas anchas) |
+| `error.html` | Página 404 con diseño propio (no devuelve JSON) |
+
 ```mermaid
 flowchart LR
   F[Formulario] --> S[Servidor FastAPI]
@@ -117,7 +129,9 @@ flowchart LR
 
 **Seguridad básica:** límites de longitud en el formulario (nombre 100, email 120, mensaje 2000), sin `/docs`, cabeceras de seguridad y el texto del cliente siempre escapado.
 
-**Tests y CI:** tests con pytest, en `tests/`. `tests/test_normas.py` vigila las reglas del proyecto: ninguna clave subida, Gemini solo en `app/servicios/ia.py`, el reloj inyectado, emails inventados y la seguridad básica. GitHub Actions los ejecuta en cada Pull Request y en cada cambio de `main` ([.github/workflows/tests.yml](.github/workflows/tests.yml)). Casos de prueba manuales: [qa/casos_de_prueba.md](qa/casos_de_prueba.md).
+**Datos de demostración:** `python -m seed.cargar` carga 9 contactos ficticios que cubren todos los estados de la aplicación: caliente, templado y frío, con y sin respuesta, con traspaso y con alerta de «Sin responder».
+
+**Tests y CI:** tests con pytest, en `tests/`. `tests/test_normas.py` vigila las reglas del proyecto: ninguna clave subida, Gemini solo en `app/servicios/ia.py`, el reloj inyectado, emails inventados y la seguridad básica. GitHub Actions los ejecuta en cada Pull Request y en cada cambio de `main` ([.github/workflows/tests.yml](.github/workflows/tests.yml)). Casos de prueba manuales verificados: [qa/casos_de_prueba.md](qa/casos_de_prueba.md).
 
 ## 5. El equipo
 | Persona | Rol |
@@ -132,14 +146,24 @@ flowchart LR
 - Dos problemas bien resueltos antes que más a medias.
 
 ## 6. Lo aprendido
-*Pendiente para el jueves.*
 
-- Qué no hace todavía:
+- **Qué no hace todavía:**
   - No envía nada de verdad: el acuse y las respuestas son simulados.
   - No detecta fechas escritas con palabras («esta semana», «el lunes») en la comprobación de que la IA no inventa.
   - Las horas se muestran en UTC (una hora menos que en España en invierno).
   - No hay pantalla para gestionar comerciales.
   - No limita las peticiones por IP ni protege contra CSRF (un ataque que envía formularios en nombre del usuario).
   - En el peor caso, guardar un contacto puede tardar unos 40 segundos si Gemini no responde.
-- Qué haríamos distinto:
-- Qué nos llevamos:
+  - El estado «Activo» de un agente significa «terminó una tarea hace menos de 45 s»: el backend solo guarda el final de cada ejecución, no el inicio, así que saber si está trabajando ahora mismo exacto no es posible.
+
+- **Qué haríamos distinto:**
+  - Guardar también el momento en que empieza cada ejecución de la IA, para poder mostrar «trabajando ahora mismo» de verdad en la oficina.
+  - Añadir protección CSRF desde el principio, no como deuda técnica.
+  - Mostrar las horas en la zona horaria del navegador, no en UTC, para que la interfaz sea más clara para el equipo de España.
+  - Separar aún más el agente Traspaso: hoy se activa al reasignar, pero podría tener su propia cola de trabajo y ejecutarse de forma más explícita.
+
+- **Qué nos llevamos:**
+  - Separar las reglas de negocio de la IA funciona muy bien: la puntuación se puede explicar y probar sin Gemini, y si Gemini falla la cola sigue ordenada.
+  - Mockear las respuestas de Gemini en los tests hace que el CI sea fiable y rápido sin gastar cuota de API.
+  - HTMX con Jinja2 permite una experiencia de página fluida con mucho menos código que un frontend separado.
+  - El flujo de revisión (issue → rama → PR → test automático → revisión → merge) obligó a pensar cada cambio antes de hacerlo y dejó un historial claro de quién hizo qué y por qué.

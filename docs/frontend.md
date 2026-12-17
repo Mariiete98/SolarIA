@@ -1,6 +1,5 @@
 # Frontend y diseño
 
-> **Borrador.** Lo marcado como *Pendiente* se completará cuando el producto esté terminado.
 > Autor: David Guillera (frontend y diseño). Todo lo que se ve es simulación: empresa y datos inventados.
 
 ## 1. Qué es el frontend de SolarIA
@@ -17,11 +16,10 @@ No hay un proyecto aparte ni pasos de compilación: se edita un `.html`, se reca
 ## 2. Las pantallas
 | Pantalla | Ruta | Qué muestra |
 |---|---|---|
-| **Inicio** | `/` | Portada, mini oficina con los 3 agentes y la cola de a quién llamar, con sus motivos |
+| **Inicio** | `/` | Portada con parallax de scroll, oficina en pixel art con los 3 agentes y la cola de a quién llamar con sus motivos |
 | **Nuevo contacto** | `/contactos/nuevo` | Formulario con errores por campo |
-| **Ficha** | `/contactos/{id}` | Datos, puntuación, borrador de respuesta, historial y actividad de la IA |
-
-*Pendiente: capturas de cada pantalla.*
+| **Ficha** | `/contactos/{id}` | Recorrido del contacto, datos, puntuación, borrador de respuesta, historial y actividad de la IA |
+| **Error** | cualquier ruta no existente | Página 404 con diseño propio y enlace para volver |
 
 ## 3. Cómo están organizadas las plantillas
 Están en `app/plantillas/`. Las que empiezan por `_` son piezas pequeñas que se reutilizan.
@@ -29,9 +27,12 @@ Están en `app/plantillas/`. Las que empiezan por `_` son piezas pequeñas que s
 | Fichero | Qué es |
 |---|---|
 | `base.html` | Esqueleto común: cabecera, aviso de simulación, pie, estilos de animación y los pocos scripts. Todas las páginas lo heredan |
-| `inicio.html`, `nuevo_contacto.html`, `ficha.html` | Las tres pantallas |
-| `_escena.html` | La escena de la portada: cielo, sol, nubes, colinas y paneles que se inclinan hacia el sol |
-| `_oficina.html` | La oficina virtual en pixel art de los agentes de IA (SVG + script que lee los datos reales) |
+| `inicio.html` | Portada, oficina en pixel art y cola de llamadas |
+| `nuevo_contacto.html` | Formulario de alta con errores por campo |
+| `ficha.html` | Recorrido del contacto, historial, borrador y actividad de la IA |
+| `error.html` | Página 404 con diseño propio y enlace para volver |
+| `_escena.html` | La escena de la portada: cielo, sol con parallax de scroll, nubes, colinas y paneles que se inclinan hacia el sol |
+| `_oficina.html` | La oficina virtual en pixel art: 3 salas (Recepción, Despacho, Coordinación) con estado real de cada agente, conexiones animadas y ventana a pantalla completa |
 | `_casa3d.html` | La casa 3D de la portada (Three.js por CDN; solo en pantallas anchas) |
 | `_anillo.html` | El anillo de puntuación de cada contacto |
 | `_ilustracion.html` | Ilustración pequeña del sol y los paneles (formulario y cola vacía) |
@@ -65,23 +66,18 @@ Si el backend cambia estos datos, hay que avisar a frontend (y viceversa).
 **Ficha:** `c` (el contacto), `sin_responder`, `horas_aviso`, `borrador`, `actividad_ia` e `ia_fallo`.
 
 ## 7. Cómo probarlo
-```
+```bash
 pip install -r requirements.txt
 python -m seed.cargar
 uvicorn app.main:app --reload
 ```
 Abrir http://127.0.0.1:8000 (con **Ctrl + F5** la primera vez, para ver la entrada animada).
-Para ver la noche, cambia la hora del ordenador a las 21:00.
 
-## 8. Pendiente
-- Capturas de las tres pantallas.
-- Probar la mini oficina con ejecuciones reales de Gemini (verde si fue bien, rojo si falló) y añadir su captura.
-- Revisar la portada en móvil: la escena se recorta por los lados y el sol puede quedar fuera según la hora.
-- Pruebas de accesibilidad con lector de pantalla.
+La portada siempre empieza a media tarde y el sol avanza hasta el atardecer al bajar con el scroll. No hay ciclo nocturno.
 
-## 9. Notas para "Lo aprendido" *(borrador)*
-- **Lo que costó:** el sol y las nubes de la portada desaparecían en pantallas anchas, porque el dibujo se recortaba por arriba. Se arregló colocándolos con porcentajes en vez de dentro del SVG. Moraleja: probar a varios tamaños de pantalla, no solo en el nuestro.
+## 8. Lecciones aprendidas (frontend)
+- **Lo que costó:** el sol y las nubes de la portada desaparecían en pantallas anchas porque el dibujo se recortaba por arriba. Se arregló con porcentajes en vez de coordenadas fijas en el SVG. Moraleja: probar a varios tamaños de pantalla, no solo en el nuestro.
 - **Un error por no comprobar:** escribir `{% include %}` dentro de un comentario HTML rompió 14 tests, porque Jinja lo ejecuta aunque sea un comentario. Los tests lo detectaron al momento.
-- **Un acople invisible:** un test buscaba la puntuación por su clase de CSS, así que un cambio de diseño lo rompía. Mejor buscar por un atributo propio, como `data-puntuacion`.
-- **Coordinación:** hicimos a la vez dos versiones de lo mismo (guardar contactos y cola desde la base de datos). Lo detectamos a tiempo mirando los PR abiertos antes de subir. Conviene mirar siempre qué hay abierto antes de empezar una tarea.
+- **Un acople invisible:** un test buscaba la puntuación por su clase de CSS, así que un cambio de diseño lo rompía. Mejor buscar por un atributo propio, como `data-sala`.
+- **Coordinación:** hicimos a la vez dos versiones de lo mismo. Lo detectamos mirando los PR abiertos antes de subir. Conviene mirar siempre qué hay abierto antes de empezar.
 - **Trabajar con IA:** pide cosas pequeñas y comprueba cada una abriendo la web; la IA no ve tu pantalla y a veces lo que "funciona" en el código no se ve bien.
