@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.modelos import Contacto, Interaccion, Plantilla
+from app.modelos import Comercial, Contacto, Interaccion, Plantilla
 from app.servicios import ia
 from app.servicios.puntuacion import puntuar
 
@@ -24,6 +24,10 @@ EMAIL_INVENTADO = re.compile(r"^[^@\s]+@example\.com$")
 # Acuse automático: se apunta en el historial al guardar el contacto (no se envía de verdad)
 TEXTO_ACUSE = "Hola, hemos recibido tu solicitud. Un comercial de SolarIA te contactará pronto."
 AUTOR_SISTEMA = "SolarIA (envío simulado)"
+# Quién reasigna: la app no tiene usuarios, así que firma el equipo
+AUTOR_EQUIPO = "Equipo SolarIA"
+# Cuántas entradas del historial lleva el resumen de repuesto (si la IA falla)
+LINEAS_RESUMEN = 5
 
 
 def validar(nombre: str, email: str, mensaje_original: str, canal_origen: str) -> list[str]:
@@ -58,7 +62,7 @@ def crear_contacto(sesion: Session, nombre: str, email: str, mensaje_original: s
 
 
 def procesar_con_ia(sesion: Session, contacto: Contacto) -> None:
-    """Clasifica con la IA, vuelve a puntuar y pide un borrador. También sirve para reintentar.
+    """Clasifica con la IA, vuelve a puntuar y pide un borrador (al guardar un contacto nuevo).
 
     Si un agente falla, queda apuntado en ejecuciones_ia y se sigue con lo que haya:
     sin clasificar se usa la plantilla genérica; sin borrador de la IA, la plantilla.
@@ -67,6 +71,56 @@ def procesar_con_ia(sesion: Session, contacto: Contacto) -> None:
         puntuar(contacto)  # la puntuación la deciden las reglas, con los datos que extrajo la IA
     ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
     sesion.commit()
+
+
+def reintentar_ia(sesion: Session, contacto: Contacto) -> None:
+    """Repite solo los agentes cuyo último intento falló (no gasta llamadas en lo que fue bien).
+
+    Si se vuelve a clasificar bien, también se vuelve a redactar: cambia la plantilla que le toca.
+    """
+    fallidos = ia.agentes_fallidos(sesion, contacto.id)
+    reclasificado = "clasificador" in fallidos and ia.clasificar(sesion, contacto)
+    if reclasificado:
+        puntuar(contacto)
+    if "redactor" in fallidos or reclasificado:
+        ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
+    if "traspaso" in fallidos:
+        traspasos = [i for i in contacto.interacciones if i.tipo == "traspaso"]
+        if traspasos:
+            ultimo = max(traspasos, key=lambda i: i.id)
+            # Solo lo que pasó antes de ese traspaso: es lo que debía resumir
+            anteriores = [i for i in contacto.interacciones if i.id < ultimo.id]
+            resumen = ia.resumir_traspaso(sesion, contacto, anteriores)
+            if resumen:
+                # Se corrige el resumen del último traspaso, sin crear otro (regla 6)
+                ultimo.texto = f"{ultimo.texto.splitlines()[0]}\n{resumen}"
+    sesion.commit()
+
+
+def resumen_fijo(contacto: Contacto) -> str:
+    """Resumen de repuesto si la IA falla: las últimas entradas del historial, recortadas."""
+    ultimas = contacto.interacciones[-LINEAS_RESUMEN:]
+    lineas = [f"- {i.tipo} ({i.autor}): {i.texto[:100]}" for i in ultimas]
+    return "Resumen automático no disponible. Últimas entradas del historial:\n" + "\n".join(lineas)
+
+
+def reasignar(sesion: Session, contacto: Contacto, comercial: Comercial) -> bool:
+    """Pasa el contacto a otro comercial con un resumen del historial (lo confirma una persona).
+
+    Devuelve False si ya era su comercial: así no se duplica el traspaso (regla 6).
+    Si la IA falla, se reasigna igual con el resumen de repuesto (regla 4).
+    """
+    if contacto.comercial_id == comercial.id:
+        return False
+    # El resumen se hace antes de apuntar el traspaso: resume lo que ha pasado hasta ahora
+    resumen = ia.resumir_traspaso(sesion, contacto) or resumen_fijo(contacto)
+    anterior = contacto.comercial.nombre if contacto.comercial else "Sin asignar"
+    contacto.comercial = comercial
+    contacto.interacciones.append(Interaccion(
+        tipo="traspaso", texto=f"De {anterior} a {comercial.nombre}.\n{resumen}", autor=AUTOR_EQUIPO
+    ))
+    sesion.commit()
+    return True
 
 
 def sin_responder(contacto: Contacto, momento: datetime) -> bool:

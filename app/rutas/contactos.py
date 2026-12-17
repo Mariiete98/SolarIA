@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.bd import obtener_sesion
-from app.modelos import Contacto, EjecucionIA
+from app.modelos import Comercial, Contacto, EjecucionIA
 from app.reloj import ahora
 from app.servicios import contactos as servicio
 from app.servicios import ia
@@ -79,6 +79,7 @@ def ficha(request: Request, contacto_id: int, sesion: SesionBD):
         "borrador": servicio.borrador(sesion, contacto),
         "actividad_ia": actividad_ia,
         "ia_fallo": ia.ia_fallo(sesion, contacto_id),
+        "comerciales": sesion.query(Comercial).filter_by(activo=True).order_by(Comercial.id).all(),
     })
 
 
@@ -96,9 +97,24 @@ def responder(contacto_id: int, sesion: SesionBD, texto: CampoForm = ""):
 
 @router.post("/contactos/{contacto_id}/reintentar_ia")
 def reintentar_ia(contacto_id: int, sesion: SesionBD):
-    """Vuelve a pasar el contacto por la IA (clasificar y redactar) tras un fallo."""
+    """Repite los agentes de IA que fallaron con este contacto."""
     contacto = sesion.get(Contacto, contacto_id)
     if contacto is None:
         raise HTTPException(status_code=404, detail="Contacto no encontrado")
-    servicio.procesar_con_ia(sesion, contacto)
+    servicio.reintentar_ia(sesion, contacto)
+    return RedirectResponse(f"/contactos/{contacto_id}", status_code=303)
+
+
+@router.post("/contactos/{contacto_id}/reasignar")
+def reasignar(contacto_id: int, sesion: SesionBD, comercial_id: CampoForm = ""):
+    """Una persona confirma pasar el contacto a otro comercial (regla 5)."""
+    contacto = sesion.get(Contacto, contacto_id)
+    if contacto is None:
+        raise HTTPException(status_code=404, detail="Contacto no encontrado")
+    # Solo cifras normales y un tamaño razonable: "²" o un número enorme romperían int() o SQLite
+    valido = comercial_id.isdecimal() and comercial_id.isascii() and len(comercial_id) <= 9
+    comercial = sesion.get(Comercial, int(comercial_id)) if valido else None
+    if comercial is None or not comercial.activo:
+        raise HTTPException(status_code=400, detail="Elige un comercial activo")
+    servicio.reasignar(sesion, contacto, comercial)
     return RedirectResponse(f"/contactos/{contacto_id}", status_code=303)

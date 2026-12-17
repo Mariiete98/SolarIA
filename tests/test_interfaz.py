@@ -9,13 +9,12 @@ DATOS = {"nombre": "Ana", "email": "ana@example.com", "mensaje_original": "Hola"
 
 
 def test_mini_oficina_muestra_los_3_agentes_sin_inventar_actividad():
-    # Sin ejecuciones en ejecuciones_ia: Clasificador y Redactor "sin actividad";
-    # Traspaso aún no existe, así que sale "Aún no conectado"
+    # Sin ejecuciones en ejecuciones_ia, los 3 agentes salen "sin actividad"
     html = cliente.get("/").text
     for agente in ["Clasificador", "Redactor", "Traspaso"]:
         assert agente in html
-    assert html.count("Aún no conectado") == 1
-    assert html.count("Todavía no ha trabajado.") == 2
+    assert "Aún no conectado" not in html
+    assert html.count("Todavía no ha trabajado.") == 3
     assert "Última actividad" not in html
 
 

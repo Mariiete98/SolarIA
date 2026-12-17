@@ -12,7 +12,7 @@ from typing import Literal
 
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.modelos import Contacto, EjecucionIA, Interaccion
@@ -132,9 +132,12 @@ FECHAS = re.compile(rf"\b\d{{1,2}}[/-]\d{{1,2}}(?:[/-]\d{{2,4}})?\b|\b\d{{1,2}} 
 NUMEROS = re.compile(r"\d+(?:[.,]\d+)*")
 
 
-def inventa_datos(texto: str, contacto: Contacto) -> bool:
-    """True si el texto trae euros o fechas que no están en los datos del contacto (regla 2)."""
-    datos = contacto.mensaje_original.lower()
+def inventa_datos(texto: str, contacto: Contacto, otros_datos: str = "") -> bool:
+    """True si el texto trae euros o fechas que no están en los datos del contacto (regla 2).
+
+    `otros_datos`: más texto que cuenta como dato conocido (por ejemplo, el historial).
+    """
+    datos = f"{contacto.mensaje_original}\n{otros_datos}".lower()
     # Comparamos números enteros, no trozos: "80" no vale porque el mensaje diga "180"
     numeros_conocidos = set(NUMEROS.findall(datos))
     if contacto.factura_mensual is not None:
@@ -178,12 +181,17 @@ def redactar(sesion: Session, contacto: Contacto, plantilla: str) -> bool:
     return True
 
 
-def ia_fallo(sesion: Session, contacto_id: int) -> bool:
-    """True si el último intento de algún agente con este contacto falló (para avisar en la ficha)."""
+def agentes_fallidos(sesion: Session, contacto_id: int) -> set[str]:
+    """Agentes cuyo último intento con este contacto falló (los que hay que reintentar)."""
     ultimos = {}  # agente -> su ejecución más reciente
     for e in sesion.query(EjecucionIA).filter_by(contacto_id=contacto_id).order_by(EjecucionIA.id):
         ultimos[e.agente] = e
-    return any(not e.ok for e in ultimos.values())
+    return {agente for agente, e in ultimos.items() if not e.ok}
+
+
+def ia_fallo(sesion: Session, contacto_id: int) -> bool:
+    """True si el último intento de algún agente con este contacto falló (para avisar en la ficha)."""
+    return bool(agentes_fallidos(sesion, contacto_id))
 
 
 # --- Mini oficina ---
@@ -194,28 +202,63 @@ AGENTES = [
     ("redactor", "Redactor", "Prepara el borrador de la primera respuesta"),
     ("traspaso", "Traspaso", "Resume el historial en 5 líneas para otro comercial"),
 ]
-# Agentes que ya existen en el código. Traspaso aún no: se muestra como "pendiente" (Aún no conectado)
-CONECTADOS = {"clasificador", "redactor"}
 
 
 def agentes(sesion: Session) -> list[dict]:
     """Estado de cada agente para la mini oficina, sacado de su última ejecución (nunca inventado).
 
-    estado: "ok" si la última fue bien, "error" si falló, "sin" si nunca ha trabajado,
-    "pendiente" si el agente todavía no existe. ultima: fecha de esa ejecución o None.
+    estado: "ok" si la última fue bien, "error" si falló, "sin" si nunca ha trabajado.
+    ultima: fecha de esa ejecución o None.
     """
     lista = []
     for clave, nombre, funcion in AGENTES:
-        if clave not in CONECTADOS:
-            estado, ultima = "pendiente", None
+        # Su ejecución más reciente, de cualquier contacto (id más alto = más reciente)
+        ultima = (sesion.query(EjecucionIA).filter_by(agente=clave)
+                  .order_by(EjecucionIA.id.desc()).first())
+        if ultima is None:
+            estado = "sin"
         else:
-            # Su ejecución más reciente, de cualquier contacto (id más alto = más reciente)
-            ultima = (sesion.query(EjecucionIA).filter_by(agente=clave)
-                      .order_by(EjecucionIA.id.desc()).first())
-            if ultima is None:
-                estado = "sin"
-            else:
-                estado = "ok" if ultima.ok else "error"
+            estado = "ok" if ultima.ok else "error"
         lista.append({"nombre": nombre, "funcion": funcion, "estado": estado,
                       "ultima": ultima.creado_en if ultima else None})
     return lista
+
+
+# --- Traspaso ---
+
+class Resumen(BaseModel):
+    """Lo que debe devolver Traspaso: de 1 a 5 líneas."""
+    lineas: list[str] = Field(min_length=1, max_length=5)
+
+
+ROL_TRASPASO = """Eres el agente de traspaso de SolarIA, una empresa de placas solares.
+Un contacto pasa a otro comercial. Resume su historial en un máximo de 5 líneas cortas para que
+el nuevo comercial sepa qué quiere el cliente, qué se le ha dicho y qué falta por hacer.
+Usa SOLO lo que aparece en los datos y el historial. No inventes precios, cifras, fechas ni promesas.
+Devuelve SOLO un JSON con el campo "lineas" (lista de textos)."""
+
+
+def historial_en_texto(interacciones: list[Interaccion]) -> str:
+    """El historial en texto, una entrada por línea (lo que lee Traspaso)."""
+    return "\n".join(f"- {i.tipo} ({i.autor}): {i.texto}" for i in interacciones)
+
+
+def resumir_traspaso(sesion: Session, contacto: Contacto,
+                     interacciones: list[Interaccion] | None = None) -> str | None:
+    """Pide a la IA un resumen del historial para el nuevo comercial. None si falla o se rechaza.
+
+    `interacciones`: qué parte del historial resumir (por defecto, todo).
+    """
+    historial = historial_en_texto(contacto.interacciones if interacciones is None else interacciones)
+
+    def comprobar(resultado: Resumen) -> str | None:
+        if inventa_datos(" ".join(resultado.lineas), contacto, historial):
+            return "Resumen rechazado: euros o fechas que no están en los datos"
+        return None
+
+    entrada = (f"Nombre: {contacto.nombre}\n"
+               f"Tipo de cliente: {contacto.tipo_cliente or 'no lo sabemos'}\n"
+               f"Plazo: {contacto.plazo or 'no lo sabemos'}\n\n"
+               f"Historial:\n{historial}")
+    resultado = _ejecutar(sesion, contacto, "traspaso", ROL_TRASPASO, entrada, Resumen, comprobar)
+    return "\n".join(resultado.lineas) if resultado else None
