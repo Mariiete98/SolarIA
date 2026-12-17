@@ -156,3 +156,10 @@ def test_los_paseantes_del_pasillo_se_avisan_como_decoracion():
     html = cliente.get("/").text
     # Los muñecos que pasean por el pasillo son ambiente; la actividad real son los 3 agentes y su mensajero
     assert "solo decoración" in html and 'class="camina c1"' in html
+
+
+def test_la_portada_tiene_parallax_con_el_scroll_y_luz_de_atardecer():
+    html = cliente.get("/").text
+    # Cada capa baja a su velocidad con el scroll (--sy) y el atardecer se intensifica con --p
+    assert "var(--sy, 0) * var(--k)" in html and '"--sy"' in html and '"--p"' in html
+    assert "mix-blend-mode: screen" in html  # resplandor naranja sobre colinas y paneles

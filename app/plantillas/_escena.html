@@ -18,7 +18,7 @@
 </div>
 
 <!-- Nubes que cruzan de lado a lado (más o menos altas, rápidas o lentas) -->
-<div class="par par2 pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+<div class="par par2 nubes pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
   {% for top, ancho, dur, retraso, opa in [(12, 24, 95, -20, 0.55), (26, 17, 140, -80, 0.4), (40, 21, 115, -50, 0.45), (6, 14, 170, -120, 0.3)] %}
   <div class="nube-vw absolute" style="top: {{ top }}%; width: {{ ancho }}vw; opacity: {{ opa }}; animation-duration: {{ dur }}s; animation-delay: {{ retraso }}s">
     <svg viewBox="0 0 200 70" class="w-full" fill="#fff"><ellipse cx="58" cy="48" rx="56" ry="19"/><ellipse cx="106" cy="34" rx="46" ry="26"/><ellipse cx="148" cy="48" rx="44" ry="18"/></svg>
@@ -46,7 +46,7 @@
     </g>
   </defs>
   <g transform="translate(0 280)"><g class="sube-campo">
-    <g class="par par2"><path d="M-40 300 Q150 235 330 275 T700 262 T1010 270 T1260 250 V430 H-40Z" fill="#0f2a4a" opacity=".78"/></g>
+    <g class="par par2" style="--k: .16"><path d="M-40 300 Q150 235 330 275 T700 262 T1010 270 T1260 250 V430 H-40Z" fill="#0f2a4a" opacity=".78"/></g>
     <g class="par par3"><path d="M-40 330 Q200 280 420 318 T820 300 T1260 316 V430 H-40Z" fill="#0b1b33"/></g>
     <g class="par par3">
       <rect y="288" width="1200" height="140" fill="#07111f"/>
@@ -62,6 +62,11 @@
     </g>
   </g></g>
 </svg>
+
+<!-- Luz del atardecer: sobre colinas y paneles, un resplandor naranja y rosa alrededor del sol y un tono morado arriba.
+     Aparece poco a poco con --p (0 de día, 1 en el atardecer completo) -->
+<div class="pointer-events-none absolute inset-0" style="mix-blend-mode: screen; opacity: calc(var(--p, 0) * .95); background: radial-gradient(ellipse 85% 60% at var(--sx, 85%) 80%, rgba(251,146,60,.85), rgba(244,63,94,.35) 45%, transparent 75%), linear-gradient(to top, rgba(251,146,60,.6), rgba(244,63,94,.18) 32%, transparent 55%)" aria-hidden="true"></div>
+<div class="pointer-events-none absolute inset-0" style="opacity: var(--p, 0); background: linear-gradient(to bottom, rgba(59,7,100,.4), transparent 55%)" aria-hidden="true"></div>
 
 <!-- Destello de luz que barre el campo de paneles de vez en cuando -->
 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] overflow-hidden" aria-hidden="true">
