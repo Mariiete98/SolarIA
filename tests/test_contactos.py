@@ -77,14 +77,15 @@ def test_cola_solo_trae_los_nuevos_de_mayor_a_menor(bd):
         sesion.commit()
         nombres = [c["nombre"] for c in cola(sesion, datetime(2030, 1, 1))]
     assert "Marta Ruiz" not in nombres
-    assert nombres == ["Talleres Ebro (ficticio)", "Rosa Vidal", "Jorge Pardo"]
+    assert nombres == ["Lucía Campos", "Talleres Ebro (ficticio)", "Granja Los Olmos (ficticia)",
+                       "Andrés Molina", "Rosa Vidal", "Pilar Ortega", "Jorge Pardo"]
 
 
 def test_inicio_avisa_del_contacto_antiguo_de_los_datos_de_prueba(bd):
     with bd() as sesion:
         cargar(sesion)
     respuesta = cliente.get("/")
-    assert respuesta.text.count("Sin responder") == 1  # solo Rosa lleva más de 24 h
+    assert respuesta.text.count("Sin responder") == 2  # Rosa (3 días) y la Granja (30 h)
 
 
 def test_ficha_muestra_datos_historial_y_borrador(bd):
@@ -146,11 +147,11 @@ def test_guardar_sin_gemini_guarda_igual_y_avisa(bd):
         cargar(sesion)  # para tener plantillas
     cliente.post("/contactos", data=DATOS)
 
-    respuesta = cliente.get("/contactos/5")  # el seed trae 4 contactos
+    respuesta = cliente.get("/contactos/10")  # el seed trae 9 contactos
     assert respuesta.status_code == 200
     assert "Reintentar" in respuesta.text
     with bd() as sesion:
-        contacto = sesion.get(Contacto, 5)
+        contacto = sesion.get(Contacto, 10)
         assert contacto.clasificado_por == "manual"
         assert borrador(sesion, contacto) == plantilla_de(sesion, contacto)
 
@@ -447,10 +448,10 @@ def test_sin_comerciales_no_hay_sugerencia(bd):
 
 def test_ficha_preselecciona_al_sugerido_y_explica_por_que(bd):
     with bd() as sesion:
-        cargar(sesion)  # Lucía (id 1) e Iván (id 2) tienen 1 caso abierto; el resto, 0
+        cargar(sesion)  # Lucía, Iván, Nora y Hugo tienen 1 caso abierto; Elena (id 5) y el resto, 0
     ficha = cliente.get("/contactos/3").text  # Jorge Pardo, sin asignar
-    assert '<option value="3" selected>Nora Gil</option>' in ficha
-    assert "Sugerido: Nora Gil" in ficha
+    assert '<option value="5" selected>Elena Paz</option>' in ficha
+    assert "Sugerido: Elena Paz" in ficha
 
 
 def test_cola_incluye_cuando_llego_cada_contacto(bd):
