@@ -14,3 +14,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest
+        env:
+          DATABASE_URL: sqlite:///test.db
+          GEMINI_API_KEY: test-no-se-usa
+          GEMINI_MODEL: gemini-test
