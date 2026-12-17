@@ -37,16 +37,16 @@ Los objetivos son supuestos nuestros, no datos reales.
 ## 2. El producto
 *Pendiente: capturas.*
 
-1. **Inicio:** el estado de los tres agentes y la cola de a quién llamar.
+1. **Inicio:** una portada con el campo de paneles y la casa 3D (se encienden tantos paneles como contactos calientes hay en la cola), el estado de los tres agentes y la cola de a quién llamar.
 2. **Nuevo contacto:** formulario de solicitud.
-3. **Ficha:** datos, historial, borrador y actividad de la IA.
+3. **Ficha:** el recorrido del contacto, datos, historial, borrador y actividad de la IA.
 
 ### Cómo se usa
 1. En **Nuevo contacto**, escribe el nombre, un email `@example.com`, el mensaje y el canal (web, feria o anuncio).
 2. Al guardar, se registra un acuse simulado. El Clasificador lee el mensaje, las reglas calculan la puntuación y el Redactor prepara un borrador. Después se abre la ficha.
-3. En la **ficha** se ven los motivos de la puntuación, el borrador y lo que ha hecho cada agente. Si la IA ha fallado, sale un aviso y el botón **Reintentar IA**.
+3. En la **ficha**, arriba, el recorrido muestra en qué paso está el contacto: Llegó, Acuse enviado, Clasificado por la IA y Respondido. Solo se enciende lo que ha pasado de verdad. Debajo se ven los motivos de la puntuación, el borrador y lo que ha hecho cada agente. Si la IA ha fallado, sale un aviso y el botón **Reintentar IA**.
 4. Cuando una persona confirma la respuesta, el contacto pasa a *respondido* y sale de la cola. El envío es simulado.
-5. Con **Reasignar a**, el contacto pasa a otro comercial. La app sugiere el que tiene menos casos abiertos y el agente Traspaso deja un resumen del historial.
+5. Con **Reasignar a**, el contacto pasa a otro comercial. La app sugiere el que tiene menos casos abiertos y el agente Traspaso deja un resumen del historial. La ficha muestra el último traspaso.
 6. En **Inicio**, la cola ordena de mayor a menor puntuación (caliente 70 o más, templado de 40 a 69, frío menos de 40). Avisa de los contactos que llevan más de 24 horas sin respuesta.
 
 ## 3. Instalación
@@ -86,7 +86,7 @@ Los tests nunca llaman a Gemini: usan respuestas simuladas.
 URL desplegada: *Pendiente*.
 
 ## 4. Cómo está hecho
-Python, FastAPI, Jinja2 con HTMX, SQLAlchemy y pytest. Detalle del frontend y el diseño: [docs/frontend.md](docs/frontend.md).
+Python, FastAPI, Jinja2 con HTMX, SQLAlchemy y pytest. La casa 3D de la portada usa Three.js desde un CDN: sin internet o sin WebGL no aparece y el resto de la portada sigue igual. Detalle del frontend y el diseño: [docs/frontend.md](docs/frontend.md).
 
 ```mermaid
 flowchart LR
@@ -117,7 +117,7 @@ flowchart LR
 
 **Seguridad básica:** límites de longitud en el formulario (nombre 100, email 120, mensaje 2000), sin `/docs`, cabeceras de seguridad y el texto del cliente siempre escapado.
 
-**Tests y CI:** 84 tests con pytest, en `tests/`. `tests/test_normas.py` vigila las reglas del proyecto: ninguna clave subida, Gemini solo en `app/servicios/ia.py`, el reloj inyectado, emails inventados y la seguridad básica. GitHub Actions los ejecuta en cada Pull Request y en cada cambio de `main` ([.github/workflows/tests.yml](.github/workflows/tests.yml)). Casos de prueba manuales: [qa/casos_de_prueba.md](qa/casos_de_prueba.md).
+**Tests y CI:** tests con pytest, en `tests/`. `tests/test_normas.py` vigila las reglas del proyecto: ninguna clave subida, Gemini solo en `app/servicios/ia.py`, el reloj inyectado, emails inventados y la seguridad básica. GitHub Actions los ejecuta en cada Pull Request y en cada cambio de `main` ([.github/workflows/tests.yml](.github/workflows/tests.yml)). Casos de prueba manuales: [qa/casos_de_prueba.md](qa/casos_de_prueba.md).
 
 ## 5. El equipo
 | Persona | Rol |
