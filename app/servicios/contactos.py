@@ -170,7 +170,7 @@ def sin_responder(contacto: Contacto, momento: datetime) -> bool:
 def cola(sesion: Session, momento: datetime) -> list[dict]:
     """Contactos sin responder, de mayor a menor puntuación (a igualdad, el más antiguo antes).
 
-    Devuelve diccionarios con los campos acordados con frontend, más `sin_responder`.
+    Devuelve diccionarios con los campos acordados con frontend, más `sin_responder` y `creado_en`.
     """
     contactos = (
         sesion.query(Contacto)
@@ -187,6 +187,7 @@ def cola(sesion: Session, momento: datetime) -> list[dict]:
             "motivos": c.motivos,
             "comercial": c.comercial.nombre if c.comercial else None,
             "sin_responder": sin_responder(c, momento),
+            "creado_en": c.creado_en,  # para que la cola muestre "Llegó hace X"
         }
         for c in contactos
     ]
