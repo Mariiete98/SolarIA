@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app.modelos import Contacto, EjecucionIA
+from app.modelos import Contacto, EjecucionIA, Interaccion
 from app.servicios import ia
 
 
@@ -153,7 +153,7 @@ def test_agentes_sin_actividad(bd):
     with bd() as sesion:
         lista = ia.agentes(sesion)
     assert [a["nombre"] for a in lista] == ["Clasificador", "Redactor", "Traspaso"]
-    assert [a["estado"] for a in lista] == ["sin", "sin", "pendiente"]
+    assert [a["estado"] for a in lista] == ["sin", "sin", "sin"]
     assert all(a["ultima"] is None and a["funcion"] for a in lista)
 
 
@@ -166,4 +166,46 @@ def test_agentes_usa_la_ultima_ejecucion_de_cada_uno(contacto):
     clasificador, redactor, traspaso = ia.agentes(sesion)
     assert clasificador["estado"] == "error"  # el último intento falló, aunque antes fue bien
     assert redactor["estado"] == "ok" and redactor["ultima"] is not None
-    assert traspaso["estado"] == "pendiente"
+    assert traspaso["estado"] == "sin"
+
+
+# --- Traspaso ---
+
+def resumen(*lineas):
+    return json.dumps({"lineas": list(lineas)})
+
+
+def test_resumir_traspaso_devuelve_las_lineas(monkeypatch, contacto):
+    sesion, c = contacto
+    respuestas(monkeypatch, resumen("Ana tiene una casa en Teruel.", "Paga 180 € al mes."))
+
+    assert ia.resumir_traspaso(sesion, c) == "Ana tiene una casa en Teruel.\nPaga 180 € al mes."
+    [e] = ejecuciones(sesion)
+    assert e.ok and e.agente == "traspaso"
+
+
+def test_resumen_con_euros_inventados_se_rechaza(monkeypatch, contacto):
+    sesion, c = contacto
+    respuestas(monkeypatch, resumen("El presupuesto es de 5.000 €."))
+
+    assert ia.resumir_traspaso(sesion, c) is None
+    [e] = ejecuciones(sesion)
+    assert not e.ok and "euros o fechas" in e.error
+
+
+def test_resumen_puede_usar_cifras_del_historial(monkeypatch, contacto):
+    sesion, c = contacto
+    c.interacciones.append(Interaccion(tipo="nota", texto="Le pasé un presupuesto de 7.000 €",
+                                       autor="Lucía Vera"))
+    respuestas(monkeypatch, resumen("Tiene un presupuesto nuestro de 7.000 €."))
+
+    assert ia.resumir_traspaso(sesion, c) is not None
+
+
+def test_resumen_de_mas_de_5_lineas_no_vale(monkeypatch, contacto):
+    sesion, c = contacto
+    seis = resumen(*[f"Línea {n}." for n in range(6)])
+    respuestas(monkeypatch, seis, seis)
+
+    assert ia.resumir_traspaso(sesion, c) is None
+    assert [e.ok for e in ejecuciones(sesion)] == [False, False]
