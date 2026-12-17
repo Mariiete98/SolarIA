@@ -144,13 +144,13 @@ Puntuaciones calculadas con las reglas de `puntuar()`. No las decide la IA.
 
 | # | Caso | Estado |
 |---|---|---|
-| 1 | Registro de contacto nuevo | Pendiente |
-| 2 | Clasificador procesa el contacto | Pendiente |
-| 3 | Puntuación correcta por contacto | Pendiente |
-| 4 | Redactor genera borrador | Pendiente |
-| 5 | Cola ordenada y filtrada por estado | Pendiente |
-| 6 | Gemini falla sin romper la app | Pendiente |
-| 7 | Sin contactos duplicados en cola | Pendiente |
-| 8 | Persistencia al reiniciar | Pendiente |
-| 9 | Aviso de simulación visible | Pendiente |
-| 10 | Ficha del contacto completa | Pendiente |
+| 1 | Registro de contacto nuevo | Correcto ✅ |
+| 2 | Clasificador procesa el contacto | Correcto ✅ |
+| 3 | Puntuación correcta por contacto | Correcto ✅ |
+| 4 | Redactor genera borrador | Correcto ✅ |
+| 5 | Cola ordenada y filtrada por estado | Correcto ✅ |
+| 6 | Gemini falla sin romper la app | Correcto ✅ Se registra pero se debe reiniciar el servidor para funcionar Gemini otra vez  | 
+| 7 | Sin contactos duplicados en cola | Correcto ✅ |
+| 8 | Persistencia al reiniciar | Correcto ✅ |
+| 9 | Aviso de simulación visible | Correcto ✅ |
+| 10 | Ficha del contacto completa | Correcto ✅ |
