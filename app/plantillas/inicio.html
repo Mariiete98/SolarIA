@@ -48,7 +48,7 @@
 {# Mini oficina: si el servidor envía la lista "agentes", se pinta su estado real.
    Cada agente debe traer: nombre, funcion, estado ("ok", "error" o "sin") y ultima (fecha o None).
    Los datos deben salir de ejecuciones_ia: nunca actividad inventada.
-   Si no la envía, se muestran los 3 agentes como "Aún no conectado" (sin actividad inventada). #}
+   Si no la envía, se muestran los 3 agentes como "Sin datos" (sin actividad inventada). #}
 {% set lista = agentes or [
   {"nombre": "Clasificador", "funcion": "Lee el mensaje y saca tipo de cliente, plazo e intención", "estado": "pendiente"},
   {"nombre": "Redactor", "funcion": "Prepara el borrador de la primera respuesta", "estado": "pendiente"},
@@ -58,9 +58,9 @@
     <h2 id="oficina-titulo" class="text-sm font-bold uppercase tracking-wider text-slate-500">Mini oficina · agentes de IA</h2>
     <!-- Leyenda: explica cómo se verá cada estado cuando los agentes trabajen -->
     <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Funcionando</li>
-      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-red-500"></span>Último intento con error</li>
-      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300"></span>Sin actividad / sin conectar</li>
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Última ejecución correcta</li>
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-red-500"></span>Última ejecución con error</li>
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300"></span>Aún no ha trabajado</li>
     </ul>
   </div>
   <div class="mt-3 grid gap-4 sm:grid-cols-3">
@@ -70,10 +70,10 @@
       <div class="mt-4"><h3 class="font-bold leading-tight">{{ a.nombre }}</h3><p class="text-xs text-slate-500">{{ a.funcion }}</p></div>
       <p class="mt-3 flex items-center gap-2 text-sm font-semibold">
         <span class="h-2.5 w-2.5 rounded-full {{ {'ok': 'bg-emerald-500', 'error': 'bg-red-500', 'sin': 'bg-slate-300', 'pendiente': 'bg-slate-300'}[a.estado] }}"></span>
-        {{ {'ok': 'Funcionando', 'error': 'Último intento con error', 'sin': 'Sin actividad', 'pendiente': 'Aún no conectado'}[a.estado] }}
+        {{ {'ok': 'Última ejecución correcta', 'error': 'Última ejecución con error', 'sin': 'Aún no ha trabajado', 'pendiente': 'Sin datos'}[a.estado] }}
       </p>
       <p class="mt-1 text-xs text-slate-500">
-        {% if a.ultima %}Última actividad: {{ a.ultima.strftime("%d/%m/%Y %H:%M") }} UTC{% elif a.estado == "pendiente" %}Se activará cuando la IA esté conectada.{% else %}Todavía no ha trabajado.{% endif %}
+        {% if a.ultima %}Última actividad: {{ a.ultima.strftime("%d/%m/%Y %H:%M") }} UTC{% elif a.estado == "pendiente" %}El servidor no ha enviado el estado de los agentes.{% else %}Su última ejecución aparecerá aquí.{% endif %}
       </p>
     </article>
     {% endfor %}

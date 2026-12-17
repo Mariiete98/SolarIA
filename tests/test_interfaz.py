@@ -14,7 +14,8 @@ def test_mini_oficina_muestra_los_3_agentes_sin_inventar_actividad():
     for agente in ["Clasificador", "Redactor", "Traspaso"]:
         assert agente in html
     assert "Aún no conectado" not in html
-    assert html.count("Todavía no ha trabajado.") == 3
+    assert "Aún no ha trabajado" in html
+    assert html.count("Su última ejecución aparecerá aquí.") == 3
     assert "Última actividad" not in html
 
 
