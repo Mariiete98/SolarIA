@@ -122,7 +122,8 @@ def test_la_oficina_usa_solo_datos_reales_y_conserva_el_orden_de_trabajo():
     # Nada aleatorio: el estado y las conexiones se calculan con las fechas reales
     assert "Math.random" not in html
     # Orden real del flujo: clasificar, redactar y (si se reasigna) traspasar
-    assert html.index('data-sala="Clasificador"') < html.index('data-sala="Redactor"') < html.index('data-sala="Traspaso"')
+    sala = lambda n: html.index(f'class="sala" data-sala="{n}"')  # la sala dibujada (no el CSS)
+    assert sala("Clasificador") < sala("Redactor") < sala("Traspaso")
     # Cada sala se puede pulsar (botón con nombre accesible) y el servidor se vuelve a consultar cada 8 s
     assert html.count("data-sala-btn=") >= 6 and "setInterval(refrescar, 8000)" in html
 
@@ -149,3 +150,9 @@ def test_inicio_tiene_la_franja_compacta_y_la_oficina_en_una_ventana():
     assert html.index('id="of-dialogo"') < html.index('data-plano')
     # El enlace «Abrir un contacto de la cola» necesita su destino
     assert 'id="cola"' in html
+
+
+def test_los_paseantes_del_pasillo_se_avisan_como_decoracion():
+    html = cliente.get("/").text
+    # Los muñecos que pasean por el pasillo son ambiente; la actividad real son los 3 agentes y su mensajero
+    assert "solo decoración" in html and 'class="camina c1"' in html
