@@ -44,5 +44,5 @@ def resumir_traspaso(sesion: Session, contacto: Contacto,
                f"Tipo de cliente: {contacto.tipo_cliente or 'no lo sabemos'}\n"
                f"Plazo: {contacto.plazo or 'no lo sabemos'}\n\n"
                f"Historial:\n{historial}")
-    resultado = ia._ejecutar(sesion, contacto, "traspaso", ROL_TRASPASO, entrada, Resumen, comprobar)
+    resultado = ia.ejecutar(sesion, contacto, "traspaso", ROL_TRASPASO, entrada, Resumen, comprobar)
     return "\n".join(resultado.lineas) if resultado else None
