@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.modelos import Comercial, Contacto, Interaccion, Plantilla
-from app.servicios import ia
+from app.servicios import clasificador, ia, redactor, traspaso
 from app.servicios.puntuacion import puntuar
 
 # Horas que puede esperar un contacto sin respuesta antes de que salga el aviso
@@ -67,9 +67,9 @@ def procesar_con_ia(sesion: Session, contacto: Contacto) -> None:
     Si un agente falla, queda apuntado en ejecuciones_ia y se sigue con lo que haya:
     sin clasificar se usa la plantilla genérica; sin borrador de la IA, la plantilla.
     """
-    if ia.clasificar(sesion, contacto):
+    if clasificador.clasificar(sesion, contacto):
         puntuar(contacto)  # la puntuación la deciden las reglas, con los datos que extrajo la IA
-    ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
+    redactor.redactar(sesion, contacto, plantilla_de(sesion, contacto))
     sesion.commit()
 
 
@@ -79,18 +79,18 @@ def reintentar_ia(sesion: Session, contacto: Contacto) -> None:
     Si se vuelve a clasificar bien, también se vuelve a redactar: cambia la plantilla que le toca.
     """
     fallidos = ia.agentes_fallidos(sesion, contacto.id)
-    reclasificado = "clasificador" in fallidos and ia.clasificar(sesion, contacto)
+    reclasificado = "clasificador" in fallidos and clasificador.clasificar(sesion, contacto)
     if reclasificado:
         puntuar(contacto)
     if "redactor" in fallidos or reclasificado:
-        ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
+        redactor.redactar(sesion, contacto, plantilla_de(sesion, contacto))
     if "traspaso" in fallidos:
         traspasos = [i for i in contacto.interacciones if i.tipo == "traspaso"]
         if traspasos:
             ultimo = max(traspasos, key=lambda i: i.id)
             # Solo lo que pasó antes de ese traspaso: es lo que debía resumir
             anteriores = [i for i in contacto.interacciones if i.id < ultimo.id]
-            resumen = ia.resumir_traspaso(sesion, contacto, anteriores)
+            resumen = traspaso.resumir_traspaso(sesion, contacto, anteriores)
             if resumen:
                 # Se corrige el resumen del último traspaso, sin crear otro (regla 6)
                 ultimo.texto = f"{ultimo.texto.splitlines()[0]}\n{resumen}"
@@ -113,7 +113,7 @@ def reasignar(sesion: Session, contacto: Contacto, comercial: Comercial) -> bool
     if contacto.comercial_id == comercial.id:
         return False
     # El resumen se hace antes de apuntar el traspaso: resume lo que ha pasado hasta ahora
-    resumen = ia.resumir_traspaso(sesion, contacto) or resumen_fijo(contacto)
+    resumen = traspaso.resumir_traspaso(sesion, contacto) or resumen_fijo(contacto)
     anterior = contacto.comercial.nombre if contacto.comercial else "Sin asignar"
     contacto.comercial = comercial
     contacto.interacciones.append(Interaccion(

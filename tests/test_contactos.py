@@ -8,6 +8,9 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.modelos import Comercial, Contacto, Interaccion
 from app.servicios import ia
+from app.servicios.clasificador import Clasificacion
+from app.servicios.redactor import Borrador
+from app.servicios.traspaso import Resumen
 from app.servicios.contactos import borrador, cola, plantilla_de, sin_responder
 from seed.cargar import cargar
 
@@ -127,11 +130,11 @@ def test_confirmar_respuesta_vacia_no_hace_nada(bd):
 def gemini_que_funciona(monkeypatch, texto_borrador="Hola Ana, te llamamos esta semana."):
     """Sustituye a Gemini: responde lo que pide cada agente según su esquema."""
     def falso(rol, texto, esquema):
-        if esquema is ia.Clasificacion:
+        if esquema is Clasificacion:
             return json.dumps({"tipo_cliente": "unifamiliar", "plazo": "este_mes",
                                "factura_mensual": None, "pide_visita": True,
                                "otro_presupuesto": None})
-        if esquema is ia.Resumen:
+        if esquema is Resumen:
             return json.dumps({"lineas": ["Ana quiere placas para su casa.", "Pide visita."]})
         return json.dumps({"texto": texto_borrador})
 
@@ -179,7 +182,7 @@ def test_reintentar_tras_fallo_del_redactor_muestra_su_borrador(bd, monkeypatch)
     funciona = ia._llamar_gemini
 
     def redactor_caido(rol, texto, esquema):
-        if esquema is ia.Borrador:
+        if esquema is Borrador:
             raise RuntimeError("Gemini caído")
         return funciona(rol, texto, esquema)
 
@@ -295,7 +298,7 @@ def test_reintentar_solo_repite_lo_que_fallo(bd, monkeypatch):
                         lambda rol, texto, esquema: llamadas.append(esquema) or funciona(rol, texto, esquema))
     cliente.post("/contactos/1/reintentar_ia")
 
-    assert llamadas == [ia.Resumen]  # no vuelve a clasificar ni a redactar
+    assert llamadas == [Resumen]  # no vuelve a clasificar ni a redactar
     with bd() as sesion:
         [traspaso] = traspasos(sesion, 1)  # se corrige el resumen, no se crea otro traspaso
         assert "Ana quiere placas para su casa." in traspaso.texto

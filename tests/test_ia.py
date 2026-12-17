@@ -6,6 +6,9 @@ import pytest
 
 from app.modelos import Contacto, EjecucionIA, Interaccion
 from app.servicios import ia
+from app.servicios.clasificador import clasificar
+from app.servicios.redactor import redactar
+from app.servicios.traspaso import resumir_traspaso
 
 
 def respuestas(monkeypatch, *salidas):
@@ -45,7 +48,7 @@ def test_clasificar_rellena_campos(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, CLASIFICACION_OK)
 
-    assert ia.clasificar(sesion, c) is True
+    assert clasificar(sesion, c) is True
     assert (c.tipo_cliente, c.plazo, c.factura_mensual) == ("unifamiliar", "este_mes", 180)
     assert c.pide_visita is True
     assert c.otro_presupuesto is False  # null de la IA = no lo sabemos = False
@@ -58,7 +61,7 @@ def test_json_roto_reintenta_una_vez(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, "{roto", CLASIFICACION_OK)
 
-    assert ia.clasificar(sesion, c) is True
+    assert clasificar(sesion, c) is True
     assert [e.ok for e in ejecuciones(sesion)] == [False, True]
 
 
@@ -68,7 +71,7 @@ def test_valor_no_permitido_falla_dos_veces(monkeypatch, contacto):
                        "pide_visita": None, "otro_presupuesto": None})
     respuestas(monkeypatch, malo, malo)
 
-    assert ia.clasificar(sesion, c) is False
+    assert clasificar(sesion, c) is False
     assert [e.ok for e in ejecuciones(sesion)] == [False, False]
     assert c.tipo_cliente is None and c.clasificado_por == "manual"
 
@@ -77,7 +80,7 @@ def test_error_de_red_se_registra(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, ConnectionError("sin conexión"))
 
-    assert ia.clasificar(sesion, c) is False
+    assert clasificar(sesion, c) is False
     [e] = ejecuciones(sesion)  # un error de red no se reintenta
     assert not e.ok and "sin conexión" in e.error
 
@@ -95,7 +98,7 @@ def test_redactar_guarda_borrador_ia(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, borrador("Hola Ana, te llamamos para la visita."))
 
-    assert ia.redactar(sesion, c, PLANTILLA) is True
+    assert redactar(sesion, c, PLANTILLA) is True
     ultima = c.interacciones[-1]
     assert (ultima.tipo, ultima.texto) == ("borrador_ia", "Hola Ana, te llamamos para la visita.")
     [e] = ejecuciones(sesion)
@@ -106,7 +109,7 @@ def test_borrador_con_euros_inventados_se_rechaza(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, borrador("Hola Ana, la instalación cuesta 5.000 €."))
 
-    assert ia.redactar(sesion, c, PLANTILLA) is False
+    assert redactar(sesion, c, PLANTILLA) is False
     assert c.interacciones == []
     [e] = ejecuciones(sesion)  # rechazado no se reintenta: la regla lo detecta en código
     assert not e.ok and "euros o fechas" in e.error
@@ -116,14 +119,14 @@ def test_borrador_con_cifra_del_mensaje_se_acepta(monkeypatch, contacto):
     sesion, c = contacto  # el mensaje dice "pago 180 € al mes"
     respuestas(monkeypatch, borrador("Con una factura de 180 € al mes te conviene."))
 
-    assert ia.redactar(sesion, c, PLANTILLA) is True
+    assert redactar(sesion, c, PLANTILLA) is True
 
 
 def test_borrador_con_fecha_inventada_se_rechaza(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, borrador("Te visitamos el 3 de enero."))
 
-    assert ia.redactar(sesion, c, PLANTILLA) is False
+    assert redactar(sesion, c, PLANTILLA) is False
 
 
 def test_inventa_datos_compara_cifras_enteras(contacto):
@@ -179,7 +182,7 @@ def test_resumir_traspaso_devuelve_las_lineas(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, resumen("Ana tiene una casa en Teruel.", "Paga 180 € al mes."))
 
-    assert ia.resumir_traspaso(sesion, c) == "Ana tiene una casa en Teruel.\nPaga 180 € al mes."
+    assert resumir_traspaso(sesion, c) == "Ana tiene una casa en Teruel.\nPaga 180 € al mes."
     [e] = ejecuciones(sesion)
     assert e.ok and e.agente == "traspaso"
 
@@ -188,7 +191,7 @@ def test_resumen_con_euros_inventados_se_rechaza(monkeypatch, contacto):
     sesion, c = contacto
     respuestas(monkeypatch, resumen("El presupuesto es de 5.000 €."))
 
-    assert ia.resumir_traspaso(sesion, c) is None
+    assert resumir_traspaso(sesion, c) is None
     [e] = ejecuciones(sesion)
     assert not e.ok and "euros o fechas" in e.error
 
@@ -199,7 +202,7 @@ def test_resumen_puede_usar_cifras_del_historial(monkeypatch, contacto):
                                        autor="Lucía Vera"))
     respuestas(monkeypatch, resumen("Tiene un presupuesto nuestro de 7.000 €."))
 
-    assert ia.resumir_traspaso(sesion, c) is not None
+    assert resumir_traspaso(sesion, c) is not None
 
 
 def test_resumen_de_mas_de_5_lineas_no_vale(monkeypatch, contacto):
@@ -207,5 +210,5 @@ def test_resumen_de_mas_de_5_lineas_no_vale(monkeypatch, contacto):
     seis = resumen(*[f"Línea {n}." for n in range(6)])
     respuestas(monkeypatch, seis, seis)
 
-    assert ia.resumir_traspaso(sesion, c) is None
+    assert resumir_traspaso(sesion, c) is None
     assert [e.ok for e in ejecuciones(sesion)] == [False, False]
