@@ -8,7 +8,10 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.modelos import Comercial, Contacto, Interaccion
 from app.servicios import ia
-from app.servicios.contactos import borrador, cola, plantilla_de, sin_responder
+from app.servicios.clasificador import Clasificacion
+from app.servicios.redactor import Borrador
+from app.servicios.traspaso import Resumen
+from app.servicios.contactos import borrador, cola, plantilla_de, sin_responder, sugerir_comercial
 from seed.cargar import cargar
 
 cliente = TestClient(app)
@@ -127,11 +130,11 @@ def test_confirmar_respuesta_vacia_no_hace_nada(bd):
 def gemini_que_funciona(monkeypatch, texto_borrador="Hola Ana, te llamamos esta semana."):
     """Sustituye a Gemini: responde lo que pide cada agente según su esquema."""
     def falso(rol, texto, esquema):
-        if esquema is ia.Clasificacion:
+        if esquema is Clasificacion:
             return json.dumps({"tipo_cliente": "unifamiliar", "plazo": "este_mes",
                                "factura_mensual": None, "pide_visita": True,
                                "otro_presupuesto": None})
-        if esquema is ia.Resumen:
+        if esquema is Resumen:
             return json.dumps({"lineas": ["Ana quiere placas para su casa.", "Pide visita."]})
         return json.dumps({"texto": texto_borrador})
 
@@ -179,7 +182,7 @@ def test_reintentar_tras_fallo_del_redactor_muestra_su_borrador(bd, monkeypatch)
     funciona = ia._llamar_gemini
 
     def redactor_caido(rol, texto, esquema):
-        if esquema is ia.Borrador:
+        if esquema is Borrador:
             raise RuntimeError("Gemini caído")
         return funciona(rol, texto, esquema)
 
@@ -295,7 +298,7 @@ def test_reintentar_solo_repite_lo_que_fallo(bd, monkeypatch):
                         lambda rol, texto, esquema: llamadas.append(esquema) or funciona(rol, texto, esquema))
     cliente.post("/contactos/1/reintentar_ia")
 
-    assert llamadas == [ia.Resumen]  # no vuelve a clasificar ni a redactar
+    assert llamadas == [Resumen]  # no vuelve a clasificar ni a redactar
     with bd() as sesion:
         [traspaso] = traspasos(sesion, 1)  # se corrige el resumen, no se crea otro traspaso
         assert "Ana quiere placas para su casa." in traspaso.texto
@@ -362,3 +365,75 @@ def test_historial_respeta_los_saltos_de_linea(bd):
     cliente.post("/contactos", data=DATOS)
     # whitespace-pre-line: el navegador muestra cada línea del resumen de traspaso por separado
     assert '<p class="mt-0.5 whitespace-pre-line">' in cliente.get("/contactos/1").text
+
+
+# --- Sugerencia de comercial (la persona confirma; regla 5) ---
+
+AHORA = datetime(2026, 12, 17, 10, 0)
+
+
+def contacto_nuevo(nombre, comercial=None, estado="nuevo"):
+    return Contacto(nombre=nombre, email=f"{nombre.lower()}@example.com", mensaje_original="Hola",
+                    comercial=comercial, estado=estado)
+
+
+def recibio_caso(contacto, de, a, hace):
+    """Apunta un traspaso hacia `a` como los que guarda reasignar()."""
+    contacto.interacciones.append(Interaccion(tipo="traspaso", texto=f"De {de} a {a.nombre}.\nResumen.",
+                                              autor="Equipo SolarIA", creado_en=AHORA - hace))
+
+
+def test_sugiere_al_que_menos_casos_abiertos_tiene(bd):
+    with bd() as sesion:
+        ana, bea = Comercial(nombre="Ana"), Comercial(nombre="Bea")
+        sesion.add_all([
+            contacto_nuevo("Uno", ana), contacto_nuevo("Dos", ana),
+            contacto_nuevo("Tres", bea), contacto_nuevo("Cuatro", bea, estado="respondido"),
+        ])
+        nuevo = contacto_nuevo("Nuevo")
+        sesion.add(nuevo)
+        sesion.commit()
+
+        sugerencia = sugerir_comercial(sesion, nuevo, AHORA)
+        assert sugerencia["comercial"].nombre == "Bea"  # 1 abierto; el respondido no cuenta
+        assert "1 caso abierto" in sugerencia["motivo"]
+
+
+def test_si_empatan_gana_quien_lleva_mas_sin_recibir_un_caso(bd):
+    with bd() as sesion:
+        ana, bea = Comercial(nombre="Ana"), Comercial(nombre="Bea")
+        viejo, nuevo = contacto_nuevo("Viejo", estado="respondido"), contacto_nuevo("Nuevo")
+        recibio_caso(viejo, "Sin asignar", ana, timedelta(days=3))
+        recibio_caso(viejo, "Ana", bea, timedelta(hours=2))
+        sesion.add_all([ana, bea, viejo, nuevo])
+        sesion.commit()
+
+        sugerencia = sugerir_comercial(sesion, nuevo, AHORA)
+        assert sugerencia["comercial"].nombre == "Ana"
+        assert "hace 3 días" in sugerencia["motivo"]
+
+
+def test_no_sugiere_al_comercial_actual_ni_a_inactivos(bd):
+    with bd() as sesion:
+        ana, bea, ciro = Comercial(nombre="Ana"), Comercial(nombre="Bea"), Comercial(nombre="Ciro", activo=False)
+        contacto = contacto_nuevo("Cliente", ana)
+        sesion.add_all([ana, bea, ciro, contacto_nuevo("Otro", bea), contacto])
+        sesion.commit()
+
+        assert sugerir_comercial(sesion, contacto, AHORA)["comercial"].nombre == "Bea"
+
+
+def test_sin_comerciales_no_hay_sugerencia(bd):
+    with bd() as sesion:
+        contacto = contacto_nuevo("Solo")
+        sesion.add(contacto)
+        sesion.commit()
+        assert sugerir_comercial(sesion, contacto, AHORA) is None
+
+
+def test_ficha_preselecciona_al_sugerido_y_explica_por_que(bd):
+    with bd() as sesion:
+        cargar(sesion)  # Lucía (id 1) e Iván (id 2) tienen 1 caso abierto; el resto, 0
+    ficha = cliente.get("/contactos/3").text  # Jorge Pardo, sin asignar
+    assert '<option value="3" selected>Nora Gil</option>' in ficha
+    assert "Sugerido: Nora Gil" in ficha

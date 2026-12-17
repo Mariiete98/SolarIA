@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.modelos import Comercial, Contacto, Interaccion, Plantilla
-from app.servicios import ia
+from app.servicios import clasificador, ia, redactor, traspaso
 from app.servicios.puntuacion import puntuar
 
 # Horas que puede esperar un contacto sin respuesta antes de que salga el aviso
@@ -67,9 +67,9 @@ def procesar_con_ia(sesion: Session, contacto: Contacto) -> None:
     Si un agente falla, queda apuntado en ejecuciones_ia y se sigue con lo que haya:
     sin clasificar se usa la plantilla genérica; sin borrador de la IA, la plantilla.
     """
-    if ia.clasificar(sesion, contacto):
+    if clasificador.clasificar(sesion, contacto):
         puntuar(contacto)  # la puntuación la deciden las reglas, con los datos que extrajo la IA
-    ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
+    redactor.redactar(sesion, contacto, plantilla_de(sesion, contacto))
     sesion.commit()
 
 
@@ -79,18 +79,18 @@ def reintentar_ia(sesion: Session, contacto: Contacto) -> None:
     Si se vuelve a clasificar bien, también se vuelve a redactar: cambia la plantilla que le toca.
     """
     fallidos = ia.agentes_fallidos(sesion, contacto.id)
-    reclasificado = "clasificador" in fallidos and ia.clasificar(sesion, contacto)
+    reclasificado = "clasificador" in fallidos and clasificador.clasificar(sesion, contacto)
     if reclasificado:
         puntuar(contacto)
     if "redactor" in fallidos or reclasificado:
-        ia.redactar(sesion, contacto, plantilla_de(sesion, contacto))
+        redactor.redactar(sesion, contacto, plantilla_de(sesion, contacto))
     if "traspaso" in fallidos:
         traspasos = [i for i in contacto.interacciones if i.tipo == "traspaso"]
         if traspasos:
             ultimo = max(traspasos, key=lambda i: i.id)
             # Solo lo que pasó antes de ese traspaso: es lo que debía resumir
             anteriores = [i for i in contacto.interacciones if i.id < ultimo.id]
-            resumen = ia.resumir_traspaso(sesion, contacto, anteriores)
+            resumen = traspaso.resumir_traspaso(sesion, contacto, anteriores)
             if resumen:
                 # Se corrige el resumen del último traspaso, sin crear otro (regla 6)
                 ultimo.texto = f"{ultimo.texto.splitlines()[0]}\n{resumen}"
@@ -113,7 +113,7 @@ def reasignar(sesion: Session, contacto: Contacto, comercial: Comercial) -> bool
     if contacto.comercial_id == comercial.id:
         return False
     # El resumen se hace antes de apuntar el traspaso: resume lo que ha pasado hasta ahora
-    resumen = ia.resumir_traspaso(sesion, contacto) or resumen_fijo(contacto)
+    resumen = traspaso.resumir_traspaso(sesion, contacto) or resumen_fijo(contacto)
     anterior = contacto.comercial.nombre if contacto.comercial else "Sin asignar"
     contacto.comercial = comercial
     contacto.interacciones.append(Interaccion(
@@ -121,6 +121,41 @@ def reasignar(sesion: Session, contacto: Contacto, comercial: Comercial) -> bool
     ))
     sesion.commit()
     return True
+
+
+def sugerir_comercial(sesion: Session, contacto: Contacto, momento: datetime) -> dict | None:
+    """Comercial que se propone para el contacto, con el motivo. Lo confirma una persona (regla 5).
+
+    Regla fija y explicable (no la decide la IA): primero quien menos casos abiertos tiene
+    (contactos asignados en estado "nuevo"); si empatan, quien lleva más tiempo sin recibir un
+    caso por traspaso. Solo comerciales activos y nunca el que ya lleva el contacto.
+    Devuelve {"comercial", "motivo"} o None si no hay a quién proponer.
+    """
+    candidatos = (sesion.query(Comercial).filter_by(activo=True)
+                  .filter(Comercial.id != contacto.comercial_id).all())
+    if not candidatos:
+        return None
+    traspasos = sesion.query(Interaccion).filter_by(tipo="traspaso").all()
+
+    def datos(comercial: Comercial) -> tuple[int, datetime | None]:
+        abiertos = sesion.query(Contacto).filter_by(comercial_id=comercial.id, estado="nuevo").count()
+        # La primera línea de un traspaso es "De X a <nombre>." (ver reasignar)
+        recibidos = [i.creado_en for i in traspasos
+                     if i.texto.splitlines()[0].endswith(f" a {comercial.nombre}.")]
+        return abiertos, max(recibidos, default=None)
+
+    # Quien nunca ha recibido un caso cuenta como el que más tiempo lleva sin recibirlo
+    info = {c.id: datos(c) for c in candidatos}
+    elegido = min(candidatos, key=lambda c: (info[c.id][0], info[c.id][1] or datetime.min, c.id))
+    abiertos, ultimo = info[elegido.id]
+    casos = "1 caso abierto" if abiertos == 1 else f"{abiertos} casos abiertos"
+    if ultimo is None:
+        cuando = "aún no ha recibido casos por traspaso"
+    elif momento - ultimo < timedelta(days=1):
+        cuando = f"último caso recibido hace {int((momento - ultimo).total_seconds() // 3600)} h"
+    else:
+        cuando = f"último caso recibido hace {(momento - ultimo).days} días"
+    return {"comercial": elegido, "motivo": f"{casos}, {cuando}"}
 
 
 def sin_responder(contacto: Contacto, momento: datetime) -> bool:
