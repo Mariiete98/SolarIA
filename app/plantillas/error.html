@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{# Página de error 404 (issue #19): la pinta el manejador de app/main.py con el motivo en "motivo".
+   Mismo estilo que la cabecera de "Nuevo contacto". #}
+{% block titulo %}No encontrado{% endblock %}
+
+{% block contenido %}
+<div class="mx-auto max-w-xl">
+  <div class="mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-noche-900 to-noche-800 p-6 text-white shadow">
+    <p class="text-xs font-bold uppercase tracking-[0.2em] text-sol-400">Error 404</p>
+    <h1 class="mt-1 text-2xl font-extrabold tracking-tight">{{ motivo }}</h1>
+    <p class="mt-1 text-sm text-slate-300">Puede que la dirección esté mal escrita o que ese contacto no exista.</p>
+  </div>
+  <a href="/" class="mt-6 inline-block rounded-lg bg-sol-500 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-sol-600 focus:outline-none focus:ring-2 focus:ring-sol-400 focus:ring-offset-2">← Volver a la cola</a>
+</div>
+{% endblock %}
