@@ -138,3 +138,14 @@ def test_la_oficina_enseña_el_estado_real_cuando_hay_ejecuciones():
     html = cliente.get("/").text
     if tiene:
         assert '"ultima": "' in html  # al menos un agente ya tiene fecha real de su última ejecución
+
+
+def test_inicio_tiene_la_franja_compacta_y_la_oficina_en_una_ventana():
+    html = cliente.get("/").text
+    # En Inicio solo hay una franja con los agentes y el botón; la oficina completa está en una ventana (dialog)
+    assert "Entrar en la oficina" in html and 'id="of-dialogo"' in html and "data-miniatura" in html
+    assert 'id="of-aviso"' in html  # aviso en rojo si algún agente falló (lo rellena el script con datos reales)
+    # La oficina grande no está pintada en la página: va dentro de la ventana
+    assert html.index('id="of-dialogo"') < html.index('data-plano')
+    # El enlace «Abrir un contacto de la cola» necesita su destino
+    assert 'id="cola"' in html
