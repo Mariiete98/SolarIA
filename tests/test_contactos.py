@@ -103,6 +103,19 @@ def test_ficha_que_no_existe_da_404():
     assert cliente.get("/contactos/999").status_code == 404
 
 
+def test_lo_que_no_existe_se_explica_con_una_pagina_y_no_con_json(bd):
+    # Issue #19: una persona ve una página de la app con el motivo y cómo volver, no texto técnico
+    for ruta, motivo in [("/contactos/999", "Contacto no encontrado"), ("/no-existe", "Página no encontrada")]:
+        respuesta = cliente.get(ruta)
+        assert respuesta.status_code == 404
+        assert respuesta.headers["content-type"].startswith("text/html")
+        assert motivo in respuesta.text and 'href="/"' in respuesta.text
+    # Los demás errores no cambian: el 400 de una respuesta vacía sigue igual que antes
+    cliente.post("/contactos", data=DATOS)
+    vacia = cliente.post("/contactos/1/responder", data={"texto": ""})
+    assert vacia.status_code == 400 and vacia.headers["content-type"] == "application/json"
+
+
 def test_confirmar_respuesta_dos_veces_no_duplica(bd):
     cliente.post("/contactos", data=DATOS)
     for _ in range(2):
