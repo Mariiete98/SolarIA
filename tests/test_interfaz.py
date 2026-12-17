@@ -70,3 +70,15 @@ def test_toda_la_tarjeta_de_la_cola_es_pulsable():
     # El enlace del nombre se estira (after:inset-0) sobre la tarjeta, que es "relative"
     assert "after:inset-0" in html and "group relative" in html
     assert html.count('href="/contactos/1"') == 1  # sigue habiendo un único enlace por contacto
+
+
+def test_la_ficha_no_enseña_el_detalle_tecnico_de_los_errores_de_la_ia():
+    # Con Gemini desactivado en los tests, la IA falla: se avisa en español,
+    # pero el texto técnico del error (que queda en ejecuciones_ia) no sale en pantalla.
+    from app.bd import Sesion
+    from app.modelos import EjecucionIA
+    ficha = cliente.post("/contactos", data=DATOS).text
+    with Sesion() as s:
+        errores = [e.error for e in s.query(EjecucionIA).filter_by(ok=False) if e.error]
+    assert errores and "No se pudo completar este paso" in ficha
+    assert all(e not in ficha for e in errores)
